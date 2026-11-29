@@ -13,8 +13,8 @@ export type PageToastState = {
 type PageToastProps = {
   toast: PageToastState;
   onDismiss: () => void;
-  /** 화면 아래에서 띄울 높이. 하단 탭이 있으면 탭 위로 올립니다. */
-  bottom?: "tab" | "cta";
+  /** 화면 아래에서 띄울 높이. 하단 탭이나 아래 버튼이 있으면 그 위로 올립니다. */
+  bottom?: "tab" | "cta" | "page";
 };
 
 // 화면 아래쪽에 띄우는 토스트입니다. 디자인 시스템의 Toast를 감싸고, 누르면 이동하는 토스트를 더했습니다.
@@ -23,7 +23,12 @@ export function PageToast({
   onDismiss,
   bottom = "tab",
 }: PageToastProps) {
-  const position = bottom === "tab" ? "bottom-[96px]" : "bottom-[88px]";
+  const position =
+    bottom === "tab"
+      ? "bottom-[96px]"
+      : bottom === "cta"
+        ? "bottom-[88px]"
+        : "bottom-[calc(24px+env(safe-area-inset-bottom,0px))]";
   const content = (
     <Toast
       message={toast?.message ?? null}

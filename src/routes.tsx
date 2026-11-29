@@ -18,6 +18,12 @@ import {
   PROPOSE_ROUTE,
   RECEIVED_PROPOSAL_ROUTE,
 } from "@/features/player/paths";
+import {
+  MATCH_WAITING_PATH,
+  RESULT_CONFIRM_ROUTE,
+  RESULT_CORRECTION_ROUTE,
+  RESULT_INPUT_ROUTE,
+} from "@/features/match/paths";
 
 // 화면(src/pages)은 lazy로 불러옵니다. 화면별로 파일이 나뉘어 첫 화면이 빨리 뜹니다.
 const AuthCallbackPage = lazy(() => import("@/pages/AuthCallbackPage"));
@@ -29,7 +35,9 @@ const ExampleMatchListPage = lazy(() => import("@/pages/ExampleMatchListPage"));
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const MatchingPlayersPage = lazy(() => import("@/pages/MatchingPlayersPage"));
+const MatchResultPage = lazy(() => import("@/pages/MatchResultPage"));
 const MatchStatusPage = lazy(() => import("@/pages/MatchStatusPage"));
+const MatchWaitingPage = lazy(() => import("@/pages/MatchWaitingPage"));
 const MyPage = lazy(() => import("@/pages/MyPage"));
 const OnboardingIntroPage = lazy(() => import("@/pages/OnboardingIntroPage"));
 const OnboardingPage = lazy(() => import("@/pages/OnboardingPage"));
@@ -160,6 +168,24 @@ export const routes: PrototypeRoute[] = [
       </ProtectedRoute>
     ),
   },
+  {
+    path: MATCH_WAITING_PATH,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <MatchWaitingPage />
+      </ProtectedRoute>
+    ),
+  },
+  ...[RESULT_INPUT_ROUTE, RESULT_CONFIRM_ROUTE, RESULT_CORRECTION_ROUTE].map(
+    (path) => ({
+      path,
+      element: (
+        <ProtectedRoute onboarding="completed">
+          <MatchResultPage />
+        </ProtectedRoute>
+      ),
+    }),
+  ),
   {
     path: MY_PATH,
     element: (
