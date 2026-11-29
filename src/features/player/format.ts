@@ -157,3 +157,55 @@ export function errorMessage(error: unknown) {
   }
   return String(error);
 }
+
+/** "11.27(목) 18:00" (기한 문구용) */
+export function formatDeadline(iso: string) {
+  const { month, day, weekday, hour, minute } = seoulParts(new Date(iso));
+  return `${month}.${day}(${weekday}) ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** NTRP 범위. 같으면 "NTRP 3.0", 최대가 없으면 "NTRP 2.5 이상" */
+export function formatNtrpRange(min: number | null, max: number | null) {
+  if (min === null) {
+    return max === null ? "NTRP 무관" : `NTRP ${max.toFixed(1)} 이하`;
+  }
+  if (max === null) return `NTRP ${min.toFixed(1)} 이상`;
+  if (min === max) return `NTRP ${min.toFixed(1)}`;
+  return `NTRP ${min.toFixed(1)}~${max.toFixed(1)}`;
+}
+
+/** 서울 날짜 "2026-11-30" */
+export function seoulDateKey(date: Date) {
+  const { year, month, day } = seoulParts(date);
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+export type SeoulDay = {
+  /** "2026-11-30" */
+  id: string;
+  year: number;
+  month: number;
+  day: number;
+  weekday: string;
+  today: boolean;
+};
+
+/** 오늘부터 count일 동안의 서울 날짜 */
+export function upcomingSeoulDays(count: number, now = new Date()): SeoulDay[] {
+  return Array.from({ length: count }, (_, index) => {
+    const parts = seoulParts(new Date(now.getTime() + index * 86_400_000));
+    return {
+      id: `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`,
+      year: parts.year,
+      month: parts.month,
+      day: parts.day,
+      weekday: parts.weekday,
+      today: index === 0,
+    };
+  });
+}
+
+/** 기한이 지났는지 */
+export function isPast(iso: string, now = Date.now()) {
+  return new Date(iso).getTime() <= now;
+}

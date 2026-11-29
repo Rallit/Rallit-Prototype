@@ -60,3 +60,29 @@ export function readReturnTo(state: unknown): string | null {
     ? returnTo
     : null;
 }
+
+/** 소셜 화면으로 돌아가며 띄울 토스트. to가 있으면 토스트를 눌러 그 경로로 갑니다. */
+export type SocialToast = { message: string; to?: string };
+export type SocialToastState = { toast: SocialToast };
+
+export function readSocialToast(state: unknown): SocialToast | null {
+  if (typeof state !== "object" || state === null || !("toast" in state)) {
+    return null;
+  }
+  const { toast } = state;
+  if (typeof toast !== "object" || toast === null || !("message" in toast)) {
+    return null;
+  }
+  const message = typeof toast.message === "string" ? toast.message : null;
+  const to =
+    "to" in toast && typeof toast.to === "string" && toast.to.startsWith("/")
+      ? toast.to
+      : undefined;
+  return message ? { message, to } : null;
+}
+
+/** 수락 직후 토스트: 누르면 매치 현황으로 갑니다. */
+export const ACCEPTED_TOAST: SocialToast = {
+  message: "수락했어요. 매치 현황에서 입금해 주세요",
+  to: MATCH_STATUS_PATH,
+};

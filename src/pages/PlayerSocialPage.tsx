@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import alertIcon from "../../assets/icons/toast-alert-round.svg";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
   createMyDemoActivity,
   getPlayerProfile,
@@ -14,6 +13,7 @@ import {
   rejectProposal,
 } from "@/apis/proposals";
 import { NoticeCard } from "@/components/common/NoticeCard";
+import { PageToast, type PageToastState } from "@/components/common/PageToast";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { TabLayout } from "@/components/common/TabLayout";
 import { LinkCard } from "@/components/player/LinkCard";
@@ -22,23 +22,23 @@ import { PlayerTabSwitch } from "@/components/player/PlayerTabSwitch";
 import { ReceivedProposalCard } from "@/components/player/ReceivedProposalCard";
 import { SentProposalList } from "@/components/player/SentProposalList";
 import { TextButton } from "@/design-system/TextButton";
-import { Toast } from "@/design-system/Toast";
 import {
   errorMessage,
   formatCareer,
   formatNtrp,
 } from "@/features/player/format";
 import {
+  ACCEPTED_TOAST,
   MATCHING_PLAYERS_PATH,
   PROFILE_SETUP_PATH,
   playerProfilePath,
   proposeEntry,
+  readSocialToast,
   receivedProposalPath,
+  type SocialToast,
 } from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
-
-type ToastState = { message: string; error?: boolean } | null;
 
 async function loadSocial(userId: string) {
   const [profile, proposals, partners, demoCreated] = await Promise.all([
@@ -54,19 +54,29 @@ async function loadSocial(userId: string) {
 // 주고받은 제안이나 함께 친 사람이 없으면 첫 진입 화면(빈 상태와 체험용 데이터 채우기)을 보여 줍니다.
 export default function PlayerSocialPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { authState } = useAuthContext();
   const userId = authState.status === "authenticated" ? authState.user.id : "";
   const [resource, reload] = useAsyncResource(userId || null, () =>
     loadSocial(userId),
   );
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [toast, setToast] = useState<ToastState>(null);
+  // 제안 보내기·받은 제안 화면에서 돌아올 때 경로 상태로 넘긴 토스트를 띄웁니다.
+  const [toast, setToast] = useState<PageToastState>(() =>
+    readSocialToast(location.state),
+  );
+  const hasRouteToast = readSocialToast(location.state) !== null;
 
-  async function run(id: string, action: () => Promise<string | null>) {
+  useEffect(() => {
+    // 새로고침이나 뒤로 가기로 같은 토스트가 다시 뜨지 않게 경로 상태를 비웁니다.
+    if (hasRouteToast) void navigate(".", { replace: true, state: null });
+  }, [hasRouteToast, navigate]);
+
+  async function run(id: string, action: () => Promise<SocialToast | null>) {
     setBusyId(id);
     try {
-      const message = await action();
-      if (message) setToast({ message });
+      const nextToast = await action();
+      if (nextToast) setToast(nextToast);
       reload();
     } catch (error) {
       setToast({ message: errorMessage(error), error: true });
@@ -138,13 +148,13 @@ export default function PlayerSocialPage() {
                     onReject={() =>
                       void run(proposal.id, async () => {
                         await rejectProposal(proposal.id);
-                        return "제안을 거절했어요";
+                        return { message: "제안을 거절했어요" };
                       })
                     }
                     onAccept={() =>
                       void run(proposal.id, async () => {
                         await acceptProposal(proposal.id);
-                        return "수락했어요. 매치 현황에서 입금해 주세요";
+                        return ACCEPTED_TOAST;
                       })
                     }
                   />
@@ -228,7 +238,7 @@ export default function PlayerSocialPage() {
                   onClick={() =>
                     void run("demo", async () => {
                       await createMyDemoActivity();
-                      return "체험용 데이터를 채웠어요";
+                      return { message: "체험용 데이터를 채웠어요" };
                     })
                   }
                 />
@@ -242,12 +252,7 @@ export default function PlayerSocialPage() {
         )}
       </div>
 
-      <Toast
-        message={toast?.message ?? null}
-        icon={toast?.error ? alertIcon : undefined}
-        onDismiss={() => setToast(null)}
-        className="pointer-events-none fixed inset-x-0 bottom-[96px] z-20 flex justify-center px-unit-16"
-      />
+      <PageToast toast={toast} onDismiss={() => setToast(null)} />
     </TabLayout>
   );
 }
