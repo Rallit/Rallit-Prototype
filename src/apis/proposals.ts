@@ -1,4 +1,6 @@
 import { supabase } from "@/lib/supabase";
+import { mockCourts, mockOpenMatches } from "@/mocks/matches";
+import { mockPlayerProfiles } from "@/mocks/players";
 import { mockProposals } from "@/mocks/proposals";
 import type { MatchFormat, MatchType } from "./matches.types";
 import { hasMockDemoActivity } from "./players";
@@ -85,6 +87,76 @@ function toMatchProposal(row: MatchProposalRow): MatchProposal {
 }
 
 let mockList = mockProposals();
+/** 목 모드에서 내가 보낸 제안. 체험용 데이터 없이도 보낸 제안이 목록에 보입니다. */
+let mockSent: MatchProposal[] = [];
+
+function mockSentProposal(input: SendProposalInput): MatchProposal {
+  const receiver = mockPlayerProfiles.find(
+    (player) => player.userId === input.receiverId,
+  );
+  const now = new Date();
+  const base = {
+    id: crypto.randomUUID(),
+    direction: "SENT" as const,
+    status: "PENDING" as const,
+    mode: input.mode,
+    counterpartId: input.receiverId,
+    counterpartNickname: receiver?.nickname ?? "플레이어",
+    counterpartNtrp: receiver?.ntrp ?? null,
+    counterpartTennisStartedOn: receiver?.tennisStartedOn ?? null,
+    counterpartMonthRank: null,
+    message: input.message ?? null,
+    respondedAt: null,
+    createdAt: now.toISOString(),
+  };
+  if (input.mode === "EXISTING_MATCH") {
+    const match = mockOpenMatches().find((item) => item.id === input.matchId);
+    const startsAt = match?.startsAt ?? now.toISOString();
+    return {
+      ...base,
+      matchId: input.matchId,
+      matchType: match?.matchType ?? "GENERAL",
+      format: match?.format ?? "SINGLES",
+      startsAt,
+      endsAt: match?.endsAt ?? startsAt,
+      courtId: match?.courtId ?? mockCourts[0].id,
+      courtName: match?.courtName ?? mockCourts[0].name,
+      courtDistrict: match?.courtDistrict ?? mockCourts[0].district,
+      courtNote: null,
+      feePerPerson: match?.feePerPerson ?? 0,
+      ntrpMin: match?.ntrpMin ?? null,
+      ntrpMax: match?.ntrpMax ?? null,
+      respondBy: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+    };
+  }
+  const court =
+    mockCourts.find((item) => item.id === input.courtId) ?? mockCourts[0];
+  const respondBy = Math.min(
+    now.getTime() + 24 * 60 * 60 * 1000,
+    new Date(input.startsAt).getTime() - 60 * 60 * 1000,
+  );
+  return {
+    ...base,
+    matchId: null,
+    matchType:
+      input.format === "RALLY"
+        ? "RALLY"
+        : input.isRanking
+          ? "RANKING"
+          : "GENERAL",
+    format: input.format,
+    startsAt: input.startsAt,
+    endsAt: input.endsAt,
+    courtId: court.id,
+    courtName: court.name,
+    courtDistrict: court.district,
+    courtNote: input.courtNote ?? null,
+    feePerPerson: input.feePerPerson,
+    ntrpMin: null,
+    ntrpMax: null,
+    respondBy: new Date(respondBy).toISOString(),
+  };
+}
 
 function updateMock(id: string, change: Partial<MatchProposal>) {
   mockList = mockList.map((proposal) =>
@@ -97,7 +169,9 @@ function updateMock(id: string, change: Partial<MatchProposal>) {
  * 응답 대기 제안과, 응답·만료 후 7일이 지나지 않았고 내가 지우지 않은 제안이 옵니다.
  */
 export async function listMyProposals(): Promise<MatchProposal[]> {
-  if (!supabase) return hasMockDemoActivity() ? mockList : [];
+  if (!supabase) {
+    return [...mockSent, ...(hasMockDemoActivity() ? mockList : [])];
+  }
 
   const { data, error } = await supabase.rpc("list_my_proposals");
   if (error) throw error;
@@ -109,7 +183,20 @@ export async function listMyProposals(): Promise<MatchProposal[]> {
  * 같은 사람에게 응답 대기 제안이 이미 있으면 RPC_ERROR.DUPLICATE(RL007)를 던집니다.
  */
 export async function sendProposal(input: SendProposalInput): Promise<void> {
-  if (!supabase) return;
+  if (!supabase) {
+    const duplicate = mockSent.some(
+      (proposal) =>
+        proposal.counterpartId === input.receiverId &&
+        proposal.status === "PENDING",
+    );
+    if (duplicate) {
+      throw Object.assign(new Error("이미 응답을 기다리는 제안이 있어요."), {
+        code: "RL007",
+      });
+    }
+    mockSent = [mockSentProposal(input), ...mockSent];
+    return;
+  }
 
   const args =
     input.mode === "EXISTING_MATCH"
@@ -184,6 +271,7 @@ export async function rejectProposal(proposalId: string): Promise<void> {
 export async function hideProposal(proposalId: string): Promise<void> {
   if (!supabase) {
     mockList = mockList.filter((proposal) => proposal.id !== proposalId);
+    mockSent = mockSent.filter((proposal) => proposal.id !== proposalId);
     return;
   }
 
