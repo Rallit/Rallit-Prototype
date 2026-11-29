@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { mockProposals } from "@/mocks/proposals";
 import type { MatchFormat, MatchType } from "./matches.types";
+import { hasMockDemoActivity } from "./players";
 import type { Ntrp } from "./onboarding.types";
 import type {
   AcceptProposalResult,
@@ -96,7 +97,7 @@ function updateMock(id: string, change: Partial<MatchProposal>) {
  * 응답 대기 제안과, 응답·만료 후 7일이 지나지 않았고 내가 지우지 않은 제안이 옵니다.
  */
 export async function listMyProposals(): Promise<MatchProposal[]> {
-  if (!supabase) return mockList;
+  if (!supabase) return hasMockDemoActivity() ? mockList : [];
 
   const { data, error } = await supabase.rpc("list_my_proposals");
   if (error) throw error;
