@@ -81,3 +81,9 @@ export type OpenMatchFilter = {
   /** 내가 연 매치만 볼 때(경기 제안 시트의 '내가 연 매치에서 고르기') */
   hostId?: string;
 };
+
+/** 경기에 확정된 참가자 한 명 (결과 입력의 상대 이름과 복식 파트너 고르기) */
+export type MatchPlayer = {
+  userId: string;
+  nickname: string;
+};

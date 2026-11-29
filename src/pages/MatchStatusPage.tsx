@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { listMyMatches } from "@/apis/matches";
 import { listMyResultTasks } from "@/apis/matchResults";
 import { NoticeCard } from "@/components/common/NoticeCard";
+import { PageToast, type PageToastState } from "@/components/common/PageToast";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { TabLayout } from "@/components/common/TabLayout";
 import { MyMatchCard } from "@/components/match/MyMatchCard";
@@ -21,6 +22,7 @@ import {
   type MatchListFilter,
 } from "@/features/match/status";
 import { formatDateLabel, upcomingSeoulDays } from "@/features/player/format";
+import { readSocialToast } from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
@@ -38,6 +40,17 @@ async function loadMatchStatus() {
 // 내 신청 상태(참여 대기)와 매치 상태(모집중·매치 확정)를 나눠 보여 줍니다.
 export default function MatchStatusPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // 결과 입력·이의 제기·수정 요청 응답에서 돌아올 때 경로 상태로 넘긴 토스트를 띄웁니다.
+  const [toast, setToast] = useState<PageToastState>(() =>
+    readSocialToast(location.state),
+  );
+  const hasRouteToast = readSocialToast(location.state) !== null;
+
+  useEffect(() => {
+    // 새로고침이나 뒤로 가기로 같은 토스트가 다시 뜨지 않게 경로 상태를 비웁니다.
+    if (hasRouteToast) void navigate(".", { replace: true, state: null });
+  }, [hasRouteToast, navigate]);
   const { authState } = useAuthContext();
   const userId = authState.status === "authenticated" ? authState.user.id : "";
   const [resource, reload] = useAsyncResource(userId || null, loadMatchStatus);
@@ -144,6 +157,7 @@ export default function MatchStatusPage() {
           </>
         )}
       </div>
+      <PageToast toast={toast} onDismiss={() => setToast(null)} />
     </TabLayout>
   );
 }
