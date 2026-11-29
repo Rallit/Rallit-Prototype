@@ -224,3 +224,9 @@ export function formatDateLabel(iso: string) {
   const { month, day, weekday } = seoulParts(new Date(iso));
   return `${month}.${day} (${weekday})`;
 }
+
+/** 서울 날짜의 연·월·일·요일 (기간 계산용) */
+export function seoulDate(date: Date) {
+  const { year, month, day, weekday } = seoulParts(date);
+  return { year, month, day, weekday };
+}

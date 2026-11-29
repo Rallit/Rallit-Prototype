@@ -1,30 +1,4 @@
-// 랭킹 화면에서 쓰는 타입입니다.
-
-/** 랭킹을 모아 보는 기간입니다. */
-export type RankingPeriod = "week" | "month" | "all";
-
-/** 한 선수의 기간 내 경기 기록입니다. 순위는 rankings.ts에서 계산합니다. */
-export type PlayerRecord = {
-  playerId: string;
-  nickname: string;
-  ntrp: string;
-  wins: number;
-  losses: number;
-};
-
-/** 화면에 보여 줄 랭킹 한 줄입니다. */
-export type RankingEntry = PlayerRecord & {
-  /** 1부터 시작합니다. 승점이 같으면 같은 순위입니다. */
-  rank: number;
-  points: number;
-  /** 0~100 사이 정수 */
-  winRate: number;
-};
-
-// ---------------------------------------------------------------------------
-// 플레이어 탭 랭킹 (DB의 랭킹 포인트로 계산)
-// 위의 RankingPeriod, PlayerRecord, RankingEntry는 목 데이터 랭킹 화면(/ranking)이 씁니다.
-// ---------------------------------------------------------------------------
+// 플레이어 탭 랭킹 타입입니다. DB와의 변환은 rankings.ts에서 합니다.
 
 /** 이번 주(서울 시간 월요일 00:00 시작), 이번 달(1일 00:00 시작) */
 export type PlayerRankingPeriod = "WEEK" | "MONTH";

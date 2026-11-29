@@ -1,33 +1,16 @@
-import { rankPlayers } from "@/features/ranking/score";
 import { supabase } from "@/lib/supabase";
-import {
-  mockPlayerRanking,
-  mockRankingChange,
-  playerRecordsMock,
-} from "@/mocks/rankings";
+import { mockPlayerRanking, mockRankingChange } from "@/mocks/rankings";
 import type {
   PlayerRankingPeriod,
   PlayerRankingRow,
   PointOutcome,
   RankingChange,
-  RankingEntry,
-  RankingPeriod,
 } from "./rankings.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
-// listRankings는 목 데이터 랭킹 화면(/ranking)용이라 Supabase 연결 여부와 상관없이 목 데이터를 돌려줍니다.
-// 플레이어 탭 랭킹은 아래 getPlayerRanking이 DB의 랭킹 포인트로 계산합니다.
-
-export async function listRankings(
-  period: RankingPeriod,
-): Promise<RankingEntry[]> {
-  return rankPlayers(playerRecordsMock(period));
-}
-
-// ---------------------------------------------------------------------------
 // 플레이어 탭 랭킹: DB의 랭킹 포인트로 순위를 계산합니다(get_ranking, get_ranking_change).
 // 확인 기한이 지난 결과는 읽을 때 자동 확인되어 순위에 반영됩니다(지연 처리).
-// ---------------------------------------------------------------------------
+// Supabase가 연결되지 않았으면 최소 목 데이터로 동작합니다.
 
 /** get_ranking 함수가 돌려주는 한 행입니다. */
 type PlayerRankingDbRow = {
