@@ -2,6 +2,7 @@ import type { MatchCard } from "@/apis/matches.types";
 import { MatchInfoCard } from "@/components/match/MatchInfoCard";
 import { ActionButton } from "@/design-system/ActionButton";
 import { Badge } from "@/design-system/Badge";
+import { matchBadgeLabel } from "@/features/match/status";
 
 type MyMatchPickerProps = {
   matches: MatchCard[];
@@ -58,9 +59,7 @@ export function MyMatchPicker({
               <MatchInfoCard
                 match={match}
                 leadingBadge={
-                  <Badge variant="brand">
-                    모집중 {match.activeCount}/{match.capacity}
-                  </Badge>
+                  <Badge variant="brand">{matchBadgeLabel(match)}</Badge>
                 }
               />
             </button>

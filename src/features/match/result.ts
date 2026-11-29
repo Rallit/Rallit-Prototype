@@ -147,10 +147,6 @@ const basePointLabels: Record<PointOutcome, string> = {
   PARTICIPATION: "참여",
 };
 
-export function isWin(outcome: PointOutcome) {
-  return outcome === "WIN" || outcome === "RETIRE_WIN";
-}
-
 const CAPPED_COPY = "같은 상대와는 한 달에 3경기까지 포인트를 받아요";
 
 function bonusReason(basis: PointPreview["bonusBasis"]) {
@@ -224,10 +220,11 @@ export function disputeToast(reason: DisputeReason) {
     : "이의를 제기했어요. 운영진이 확인해요";
 }
 
-/** 랭킹 변화 카드의 순위: "15→12위", 처음 순위에 오르면 "12위" */
+/** 랭킹 변화 카드의 순위: "15→12위", 처음 순위에 오르면 "12위", 그대로면 "2위 유지" */
 export function rankChangeText(before: number | null, after: number | null) {
   if (after === null) return "-";
-  return before === null ? `${after}위` : `${before}→${after}위`;
+  if (before === null) return `${after}위`;
+  return before === after ? `${after}위 유지` : `${before}→${after}위`;
 }
 
 /** "나보다 순위가 높은 상대에게 승리 (지우 9위)" */

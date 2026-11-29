@@ -1,4 +1,5 @@
 import type {
+  MatchCard,
   MatchState,
   MyMatch,
   ParticipantStatus,
@@ -30,6 +31,41 @@ export const matchStateLabels: Record<MatchState, string> = {
   FINISHED: "종료",
   CANCELED: "취소",
 };
+
+/**
+ * 정원이 찼지만 입금 대기가 남은 매치. 매치 상태는 아직 모집중(RECRUITING)이지만
+ * 자리가 다 차서 '입금 대기 중'으로 보여 줍니다.
+ */
+export function isAwaitingPayment(match: MatchCard) {
+  return (
+    match.matchState === "RECRUITING" &&
+    match.activeCount >= match.capacity &&
+    match.confirmedCount < match.capacity
+  );
+}
+
+/** 매치 카드의 상태 이름: 모집중, 입금 대기 중, 매치 확정, 모집 마감, 종료, 취소 */
+export function matchStateLabel(match: MatchCard) {
+  return isAwaitingPayment(match)
+    ? "입금 대기 중"
+    : matchStateLabels[match.matchState];
+}
+
+/** 인원 표시. 입금 대기 중이면 "확정 1/2 · 입금 대기 1", 아니면 "2/4" */
+export function headcountLabel(match: MatchCard) {
+  if (isAwaitingPayment(match)) {
+    return `확정 ${match.confirmedCount}/${match.capacity} · 입금 대기 ${match.activeCount - match.confirmedCount}`;
+  }
+  return `${match.activeCount}/${match.capacity}`;
+}
+
+/** 매치 정보 카드 앞에 붙이는 배지. 예: "모집중 1/2", "입금 대기 중 · 확정 1/2" */
+export function matchBadgeLabel(match: MatchCard) {
+  if (isAwaitingPayment(match)) {
+    return `입금 대기 중 · 확정 ${match.confirmedCount}/${match.capacity}`;
+  }
+  return `${matchStateLabels[match.matchState]} ${match.activeCount}/${match.capacity}`;
+}
 
 const WAITING: ParticipantStatus[] = ["PAYMENT_PENDING", "PENDING"];
 const ACTIVE: ParticipantStatus[] = ["PENDING", "PAYMENT_PENDING", "CONFIRMED"];
@@ -88,15 +124,22 @@ export function upcomingMyMatches(
   date: string | null,
   now = Date.now(),
 ) {
-  return matches
-    .filter((match) => ACTIVE.includes(match.myStatus))
-    .filter((match) => new Date(match.endsAt).getTime() > now)
-    .filter((match) => filter === "ALL" || match.matchState === filter)
-    .filter(
-      (match) =>
-        date === null || seoulDateKey(new Date(match.startsAt)) === date,
-    )
-    .sort(byStart);
+  return (
+    matches
+      .filter((match) => ACTIVE.includes(match.myStatus))
+      .filter((match) => new Date(match.endsAt).getTime() > now)
+      // 입금 대기 중(정원이 참)은 모집중 칩에서 빼고 전체에만 보여 줍니다.
+      .filter(
+        (match) =>
+          filter === "ALL" ||
+          (match.matchState === filter && !isAwaitingPayment(match)),
+      )
+      .filter(
+        (match) =>
+          date === null || seoulDateKey(new Date(match.startsAt)) === date,
+      )
+      .sort(byStart)
+  );
 }
 
 /** 날짜("2026-12-03")별로 묶습니다. 순서는 그대로 둡니다. */

@@ -19,6 +19,7 @@ import { PageLayout } from "@/design-system/PageLayout";
 import { TextButton } from "@/design-system/TextButton";
 import {
   endedApplications,
+  matchBadgeLabel,
   paymentPendingMatches,
   pendingApplications,
 } from "@/features/match/status";
@@ -156,7 +157,7 @@ export default function MatchWaitingPage() {
                         match={match}
                         leadingBadge={
                           <Badge variant="brand">
-                            모집중 {match.activeCount}/{match.capacity}
+                            {matchBadgeLabel(match)}
                           </Badge>
                         }
                       />
