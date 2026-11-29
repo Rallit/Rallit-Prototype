@@ -1,4 +1,5 @@
 import { lazy, type ReactNode } from "react";
+import { Navigate } from "react-router";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import {
   AUTH_CALLBACK_PATH,
@@ -18,6 +19,7 @@ import {
   PROPOSE_ROUTE,
   RECEIVED_PROPOSAL_ROUTE,
 } from "@/features/player/paths";
+import { RANKING_FIND_PATH } from "@/features/ranking/paths";
 import {
   MATCH_WAITING_PATH,
   RESULT_CONFIRM_ROUTE,
@@ -45,8 +47,8 @@ const PlayerProfilePage = lazy(() => import("@/pages/PlayerProfilePage"));
 const PlayerRankingPage = lazy(() => import("@/pages/PlayerRankingPage"));
 const PlayerSocialPage = lazy(() => import("@/pages/PlayerSocialPage"));
 const ProfileSetupPage = lazy(() => import("@/pages/ProfileSetupPage"));
+const RankingFindPage = lazy(() => import("@/pages/RankingFindPage"));
 const ProposeMatchPage = lazy(() => import("@/pages/ProposeMatchPage"));
-const RankingPage = lazy(() => import("@/pages/RankingPage"));
 const ReceivedProposalPage = lazy(() => import("@/pages/ReceivedProposalPage"));
 
 export type PrototypeRoute = {
@@ -117,6 +119,16 @@ export const routes: PrototypeRoute[] = [
     element: (
       <ProtectedRoute onboarding="completed">
         <PlayerRankingPage />
+      </ProtectedRoute>
+    ),
+    title: "플레이어 랭킹",
+    description: "이번 주·이번 달 순위, 랭킹 매치 상대 찾기 (로그인 필요)",
+  },
+  {
+    path: RANKING_FIND_PATH,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <RankingFindPage />
       </ProtectedRoute>
     ),
   },
@@ -195,10 +207,9 @@ export const routes: PrototypeRoute[] = [
     ),
   },
   {
+    // 예전 목 데이터 랭킹 화면 주소는 플레이어 랭킹으로 보냅니다.
     path: "/ranking",
-    element: <RankingPage />,
-    title: "랭킹",
-    description: "기간별 승점 순위 (목 데이터)",
+    element: <Navigate to={PLAYER_RANKING_PATH} replace />,
   },
   {
     path: "/examples/matches",
