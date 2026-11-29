@@ -6,28 +6,75 @@
 - 지난 6주의 경기와 확정된 결과, 랭킹 포인트 (이번 주·이번 달·지난주·지난달 순위가 모두 나옵니다)
 - 앞으로 2주의 열린 랭킹·일반 매치
 - 플레이어끼리 주고받은 경기 제안, 함께 친 사람 후기 태그
+- 매시간 자동 갱신: 지나간 경기와 결과, 앞으로 2주의 열린 매치를 계속 채웁니다(아래 "자동 갱신")
 
 이번 작업에 한해 관리자가 정한 예외가 있습니다.
 
 - 풍성한 목 데이터는 `src/mocks`가 아니라 Supabase DB에 넣습니다. `src/mocks`에는 Supabase 없이 화면이 한 번씩 그려질 정도만 둡니다.
 - 실험용 DB와 운영 DB 둘 다 넣습니다(지금 실제 사용자 없음).
 
-`supabase/migrations`에 넣지 않은 이유: migration은 운영 DB에 자동 적용되고 다시 실행되지 않습니다. 시드는 시각을 실행한 날 기준으로 만들고, 필요하면 다시 실행해서 채우는 데이터라 따로 둡니다.
+`supabase/migrations`에 넣지 않은 이유: migration은 운영 DB에 자동 적용되고 다시 실행되지 않습니다. 가짜 플레이어, 제안, 후기는 처음 한 번 넣는 데이터라 따로 둡니다. 경기를 만드는 함수와 자동 갱신 작업은 migration(`20261130004500_add_mock_data_refresh`)에 있습니다.
 
 ## 운영 DB에 넣는 순서
 
-1. 플레이어 탭 PR을 `main`에 합칩니다. Supabase GitHub 연동이 migration 두 개(`20261129230000_create_player_tab_tables`, `20261129230100_create_player_tab_functions`)를 운영 DB에 적용합니다.
-2. Supabase 대시보드에서 운영 프로젝트(`rallit-prototype`)의 Database > Migrations에 두 migration이 보이는지 확인합니다.
+1. 플레이어 탭 PR을 `main`에 합칩니다. Supabase GitHub 연동이 migration(`20261129230000_create_player_tab_tables`, `20261129230100_create_player_tab_functions`, `20261130004500_add_mock_data_refresh`)을 운영 DB에 적용합니다.
+2. Supabase 대시보드에서 운영 프로젝트(`rallit-prototype`)의 Database > Migrations에 세 migration이 보이는지 확인합니다.
 3. 운영 프로젝트의 SQL Editor에 `player_tab_seed.sql` 전체를 붙여 넣고 실행합니다.
 4. 마지막 결과 표에서 `seed_players`가 40이고 `matches`, `results`, `ranking_points`가 0보다 큰지 확인합니다.
+5. 그다음부터는 자동 갱신이 매시간 경기를 채웁니다. 다시 실행할 필요가 없습니다.
 
 실험용 DB(`rallit-prototype-dev`)에는 이미 넣어 두었습니다.
 
+## 자동 갱신
+
+시드를 한 번 넣으면 Supabase Cron(pg_cron) 작업 `rallit-refresh-mock-data`가 매시 5분에 `private.refresh_mock_data()`를 실행합니다. 이 함수는 다음을 합니다.
+
+- 최근 3일(오늘 포함)의 지난 경기: 끝난 지 30분이 지난 경기만 확정된 결과, 랭킹 포인트와 함께 만듭니다. 하루 6~9경기(07~21시)입니다.
+- 앞으로 2주의 열린 매치: 날마다 비어 있는 자리를 채웁니다. 시작이 3시간보다 많이 남은 것만 만듭니다.
+- 기한이 지난 제안, 신청, 결과 확인을 정리합니다(`private.settle_due_items()`).
+
+그래서 화면을 열 때마다 '이번 주', '이번 달' 순위와 최근 경기가 채워져 있습니다. 새 주는 월요일 첫 경기가 끝난 뒤 다음 정각 5분에 순위가 생기므로, 그 전(월요일 이른 시각)에는 '주 시작' 화면이 보입니다.
+
+알아 둘 점:
+
+- 가짜 플레이어(`5eed0000-...`)끼리의 경기만 만듭니다. 실제 사용자(테스터)의 데이터는 만들거나 바꾸지 않습니다. 가짜 플레이어가 없으면 아무것도 하지 않습니다.
+- 날짜와 경기 번호로 정해지는 값이라 몇 번을 실행해도 같은 경기가 나오고, 경기마다 고정 id로 중복을 막습니다.
+- 함수는 `private` 스키마에 있고 화면(로그인한 사용자 포함)에서는 부를 수 없습니다. 작업과 SQL Editor에서만 실행합니다.
+
+작업 상태 확인 (SQL Editor):
+
+```sql
+-- 등록된 작업
+select jobid, jobname, schedule, command, active from cron.job;
+
+-- 최근 실행 결과
+select status, return_message, start_time
+from cron.job_run_details
+order by start_time desc
+limit 5;
+```
+
+지금 바로 한 번 채우기:
+
+```sql
+select private.refresh_mock_data();
+```
+
+끄기와 다시 켜기:
+
+```sql
+-- 끄기
+select cron.unschedule('rallit-refresh-mock-data');
+
+-- 다시 켜기 (같은 이름으로 등록하면 하나만 남습니다)
+select cron.schedule('rallit-refresh-mock-data', '5 * * * *', 'select private.refresh_mock_data()');
+```
+
+작업을 오래 꺼 두었거나(3일 넘게) 빈 날이 생겼으면 `player_tab_seed.sql`을 다시 실행합니다. 지난 6주와 앞으로 2주의 빈 경기를 채웁니다.
+
 ## 다시 실행하기
 
-여러 번 실행해도 중복되지 않습니다. 이미 만든 날의 경기는 건너뜁니다.
-
-경기 기록은 실행한 날 기준이라, 며칠이 지나면 '이번 주' 순위가 비어 갑니다. 그때 다시 실행하면 그사이 지나간 날의 경기와 앞으로 2주의 열린 매치가 더해집니다. 새 주가 막 시작했을 때(월요일 이른 시각) 실행하면 이번 주 경기가 거의 없어 '주 시작' 화면이 보입니다.
+여러 번 실행해도 중복되지 않습니다. 이미 있는 계정, 경기, 제안, 후기는 건너뜁니다.
 
 ## 체험용 활동 데이터
 
@@ -51,6 +98,9 @@ select private.create_demo_activity('사용자-id');
 관리자가 요청할 때만 합니다. 운영 DB에서는 지울 행을 먼저 조회해 보여 준 뒤 실행합니다.
 
 ```sql
+-- 먼저 자동 갱신을 끕니다. (가짜 플레이어가 없으면 작업은 아무것도 하지 않지만, 남겨 둘 이유가 없습니다.)
+select cron.unschedule('rallit-refresh-mock-data');
+
 -- 지울 가짜 플레이어 확인
 select id, email from auth.users where email like '%@seed.rallit.invalid';
 
