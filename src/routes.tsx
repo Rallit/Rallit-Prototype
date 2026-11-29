@@ -22,8 +22,10 @@ import {
 import { RANKING_FIND_PATH } from "@/features/ranking/paths";
 import {
   MATCH_WAITING_PATH,
+  RANKING_CHANGE_ROUTE,
   RESULT_CONFIRM_ROUTE,
   RESULT_CORRECTION_ROUTE,
+  RESULT_DISPUTE_ROUTE,
   RESULT_INPUT_ROUTE,
 } from "@/features/match/paths";
 
@@ -37,7 +39,6 @@ const ExampleMatchListPage = lazy(() => import("@/pages/ExampleMatchListPage"));
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const MatchingPlayersPage = lazy(() => import("@/pages/MatchingPlayersPage"));
-const MatchResultPage = lazy(() => import("@/pages/MatchResultPage"));
 const MatchStatusPage = lazy(() => import("@/pages/MatchStatusPage"));
 const MatchWaitingPage = lazy(() => import("@/pages/MatchWaitingPage"));
 const MyPage = lazy(() => import("@/pages/MyPage"));
@@ -47,9 +48,14 @@ const PlayerProfilePage = lazy(() => import("@/pages/PlayerProfilePage"));
 const PlayerRankingPage = lazy(() => import("@/pages/PlayerRankingPage"));
 const PlayerSocialPage = lazy(() => import("@/pages/PlayerSocialPage"));
 const ProfileSetupPage = lazy(() => import("@/pages/ProfileSetupPage"));
+const RankingChangePage = lazy(() => import("@/pages/RankingChangePage"));
 const RankingFindPage = lazy(() => import("@/pages/RankingFindPage"));
 const ProposeMatchPage = lazy(() => import("@/pages/ProposeMatchPage"));
 const ReceivedProposalPage = lazy(() => import("@/pages/ReceivedProposalPage"));
+const ResultConfirmPage = lazy(() => import("@/pages/ResultConfirmPage"));
+const ResultCorrectionPage = lazy(() => import("@/pages/ResultCorrectionPage"));
+const ResultDisputePage = lazy(() => import("@/pages/ResultDisputePage"));
+const ResultInputPage = lazy(() => import("@/pages/ResultInputPage"));
 
 export type PrototypeRoute = {
   path: string;
@@ -188,16 +194,18 @@ export const routes: PrototypeRoute[] = [
       </ProtectedRoute>
     ),
   },
-  ...[RESULT_INPUT_ROUTE, RESULT_CONFIRM_ROUTE, RESULT_CORRECTION_ROUTE].map(
-    (path) => ({
-      path,
-      element: (
-        <ProtectedRoute onboarding="completed">
-          <MatchResultPage />
-        </ProtectedRoute>
-      ),
-    }),
-  ),
+  ...(
+    [
+      [RESULT_INPUT_ROUTE, <ResultInputPage key="input" />],
+      [RESULT_CONFIRM_ROUTE, <ResultConfirmPage key="confirm" />],
+      [RESULT_DISPUTE_ROUTE, <ResultDisputePage key="dispute" />],
+      [RESULT_CORRECTION_ROUTE, <ResultCorrectionPage key="correction" />],
+      [RANKING_CHANGE_ROUTE, <RankingChangePage key="ranking-change" />],
+    ] as const
+  ).map(([path, page]) => ({
+    path,
+    element: <ProtectedRoute onboarding="completed">{page}</ProtectedRoute>,
+  })),
   {
     path: MY_PATH,
     element: (

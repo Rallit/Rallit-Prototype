@@ -1,9 +1,11 @@
 import { supabase } from "@/lib/supabase";
 import { mockCourts, mockMyMatches, mockOpenMatches } from "@/mocks/matches";
+import { mockMatchPlayers, mockResultMatchCards } from "@/mocks/matchResults";
 import type {
   Court,
   MatchCard,
   MatchFormat,
+  MatchPlayer,
   MatchState,
   MatchType,
   MyMatch,
@@ -130,7 +132,7 @@ export async function listOpenMatches(
 export async function getMatchCard(matchId: string): Promise<MatchCard | null> {
   if (!supabase) {
     return (
-      [...mockOpenMatches(), ...mockMine].find(
+      [...mockOpenMatches(), ...mockMine, ...mockResultMatchCards()].find(
         (match) => match.id === matchId,
       ) ?? null
     );
@@ -143,6 +145,31 @@ export async function getMatchCard(matchId: string): Promise<MatchCard | null> {
     .maybeSingle<MatchCardRow>();
   if (error) throw error;
   return data ? toMatchCard(data) : null;
+}
+
+/** match_participants 조회 한 행입니다. player_profiles는 user_id로 이어 붙입니다. */
+type MatchPlayerRow = {
+  user_id: string;
+  player_profiles: { nickname: string } | null;
+};
+
+/** 경기에 확정된 참가자 (결과 입력 화면의 상대 이름, 복식 파트너 고르기) */
+export async function listMatchPlayers(
+  matchId: string,
+): Promise<MatchPlayer[]> {
+  if (!supabase) return mockMatchPlayers(matchId);
+
+  const { data, error } = await supabase
+    .from("match_participants")
+    .select("user_id, player_profiles(nickname)")
+    .eq("match_id", matchId)
+    .eq("status", "CONFIRMED")
+    .order("created_at");
+  if (error) throw error;
+  return (data as unknown as MatchPlayerRow[]).map((row) => ({
+    userId: row.user_id,
+    nickname: row.player_profiles?.nickname ?? "알 수 없음",
+  }));
 }
 
 /**

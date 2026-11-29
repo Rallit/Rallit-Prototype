@@ -1,3 +1,4 @@
+import type { MatchCard, MatchPlayer } from "@/apis/matches.types";
 import type {
   MatchResultDetail,
   PointPreview,
@@ -88,4 +89,40 @@ export function mockPointPreview(won: boolean): PointPreview {
     myNtrp: 3,
     opponentNtrp: 3,
   };
+}
+
+/** 결과 화면의 경기 정보 카드 */
+export function mockResultMatchCards(): MatchCard[] {
+  return mockResultTasks().map((task) => ({
+    id: task.matchId,
+    hostId: "mock-user",
+    hostNickname: "테니스곰123",
+    matchType: task.matchType,
+    format: task.format,
+    startsAt: task.startsAt,
+    endsAt: task.endsAt,
+    courtId: "c0000000-0000-4000-8000-000000000003",
+    courtName: task.courtName,
+    courtDistrict: task.courtDistrict,
+    courtNote: null,
+    feePerPerson: task.feePerPerson,
+    capacity: 2,
+    ntrpMin: task.ntrpMin,
+    ntrpMax: task.ntrpMax,
+    confirmedCount: 2,
+    activeCount: 2,
+    matchState: "FINISHED",
+  }));
+}
+
+export function mockMatchPlayers(matchId: string): MatchPlayer[] {
+  const task = mockResultTasks().find((item) => item.matchId === matchId);
+  if (!task) return [];
+  return [
+    { userId: "mock-user", nickname: "테니스곰123" },
+    ...task.opponentNicknames.map((nickname, index) => ({
+      userId: `mock-player-${index + 4}`,
+      nickname,
+    })),
+  ];
 }
