@@ -1,0 +1,214 @@
+import { supabase } from "@/lib/supabase";
+import { mockCourts, mockMyMatches, mockOpenMatches } from "@/mocks/matches";
+import type {
+  Court,
+  MatchCard,
+  MatchFormat,
+  MatchState,
+  MatchType,
+  MyMatch,
+  OpenMatchFilter,
+  ParticipantSource,
+  ParticipantStatus,
+} from "./matches.types";
+
+// 화면은 이 파일의 함수만 부릅니다.
+// Supabase가 연결되지 않았으면 최소 목 데이터로 동작하고, 새로고침하면 바꾼 내용이 사라집니다.
+
+/** match_cards 뷰의 한 행입니다. 컬럼 이름은 DB 그대로 snake_case입니다. */
+type MatchCardRow = {
+  id: string;
+  host_id: string;
+  host_nickname: string;
+  match_type: MatchType;
+  format: MatchFormat;
+  starts_at: string;
+  ends_at: string;
+  court_id: string;
+  court_name: string;
+  court_district: string;
+  court_note: string | null;
+  fee_per_person: number;
+  capacity: number;
+  ntrp_min: number | null;
+  ntrp_max: number | null;
+  confirmed_count: number;
+  active_count: number;
+  match_state: MatchState;
+};
+
+/** list_my_matches 함수가 돌려주는 한 행입니다. */
+type MyMatchRow = Omit<MatchCardRow, "id"> & {
+  match_id: string;
+  my_status: ParticipantStatus;
+  my_source: ParticipantSource;
+  is_host: boolean;
+  payment_due_at: string | null;
+  paid_at: string | null;
+  status_changed_at: string;
+};
+
+function toMatchCard(row: MatchCardRow): MatchCard {
+  return {
+    id: row.id,
+    hostId: row.host_id,
+    hostNickname: row.host_nickname,
+    matchType: row.match_type,
+    format: row.format,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    courtId: row.court_id,
+    courtName: row.court_name,
+    courtDistrict: row.court_district,
+    courtNote: row.court_note,
+    feePerPerson: row.fee_per_person,
+    capacity: row.capacity,
+    ntrpMin: row.ntrp_min,
+    ntrpMax: row.ntrp_max,
+    confirmedCount: row.confirmed_count,
+    activeCount: row.active_count,
+    matchState: row.match_state,
+  };
+}
+
+function toMyMatch(row: MyMatchRow): MyMatch {
+  return {
+    ...toMatchCard({ ...row, id: row.match_id }),
+    myStatus: row.my_status,
+    mySource: row.my_source,
+    isHost: row.is_host,
+    paymentDueAt: row.payment_due_at,
+    paidAt: row.paid_at,
+    statusChangedAt: row.status_changed_at,
+  };
+}
+
+let mockMine = mockMyMatches();
+
+/** 코트 목록 (경기 제안 시트의 코트 선택지) */
+export async function listCourts(): Promise<Court[]> {
+  if (!supabase) return mockCourts;
+
+  const { data, error } = await supabase
+    .from("courts")
+    .select("id, name, district")
+    .order("name");
+  if (error) throw error;
+  return data as Court[];
+}
+
+/**
+ * 모집중이고 아직 시작하지 않은 매치. 시작 시각 순입니다.
+ * 랭킹 매치 상대 찾기는 matchType: "RANKING", 경기 제안 시트의 '내가 연 매치'는 hostId를 줍니다.
+ */
+export async function listOpenMatches(
+  filter: OpenMatchFilter = {},
+): Promise<MatchCard[]> {
+  if (!supabase) {
+    return mockOpenMatches().filter(
+      (match) =>
+        (!filter.matchType || match.matchType === filter.matchType) &&
+        (!filter.hostId || match.hostId === filter.hostId),
+    );
+  }
+
+  let query = supabase
+    .from("match_cards")
+    .select("*")
+    .eq("match_state", "RECRUITING")
+    .gt("starts_at", new Date().toISOString())
+    .order("starts_at");
+  if (filter.matchType) query = query.eq("match_type", filter.matchType);
+  if (filter.hostId) query = query.eq("host_id", filter.hostId);
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data as MatchCardRow[]).map(toMatchCard);
+}
+
+/** 매치 카드 한 장 (결과 입력·확인 화면의 경기 정보 등) */
+export async function getMatchCard(matchId: string): Promise<MatchCard | null> {
+  if (!supabase) {
+    return (
+      [...mockOpenMatches(), ...mockMine].find(
+        (match) => match.id === matchId,
+      ) ?? null
+    );
+  }
+
+  const { data, error } = await supabase
+    .from("match_cards")
+    .select("*")
+    .eq("id", matchId)
+    .maybeSingle<MatchCardRow>();
+  if (error) throw error;
+  return data ? toMatchCard(data) : null;
+}
+
+/**
+ * 매치 현황·참여 대기: 내 참가 기록. 시작 시각 순입니다.
+ * 수락 대기·입금 대기·확정은 모두, 끝난 신청(거절됨·취소함·만료)은 7일 동안만 옵니다.
+ */
+export async function listMyMatches(): Promise<MyMatch[]> {
+  if (!supabase) return mockMine;
+
+  const { data, error } = await supabase.rpc("list_my_matches");
+  if (error) throw error;
+  return (data as MyMatchRow[]).map(toMyMatch);
+}
+
+/** 매치 신청 (수락 대기) */
+export async function applyToMatch(matchId: string): Promise<void> {
+  if (!supabase) return;
+
+  const { error } = await supabase.rpc("apply_to_match", {
+    p_match_id: matchId,
+  });
+  if (error) throw error;
+}
+
+/** 신청 취소 (수락 대기·입금 대기) */
+export async function cancelMatchApplication(matchId: string): Promise<void> {
+  if (!supabase) {
+    mockMine = mockMine.map((match) =>
+      match.id === matchId
+        ? {
+            ...match,
+            myStatus: "CANCELED",
+            statusChangedAt: new Date().toISOString(),
+          }
+        : match,
+    );
+    return;
+  }
+
+  const { error } = await supabase.rpc("cancel_match_application", {
+    p_match_id: matchId,
+  });
+  if (error) throw error;
+}
+
+/**
+ * 입금하기 (체험용). 프로토타입에서는 결제(PG)를 붙이지 않고,
+ * 결제가 끝난 것으로 보고 참가 상태를 확정으로 바꿉니다.
+ */
+export async function payMatchFee(matchId: string): Promise<void> {
+  if (!supabase) {
+    mockMine = mockMine.map((match) =>
+      match.id === matchId
+        ? {
+            ...match,
+            myStatus: "CONFIRMED",
+            paidAt: new Date().toISOString(),
+            confirmedCount: match.confirmedCount + 1,
+          }
+        : match,
+    );
+    return;
+  }
+
+  const { error } = await supabase.rpc("pay_match_fee", {
+    p_match_id: matchId,
+  });
+  if (error) throw error;
+}
