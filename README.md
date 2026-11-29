@@ -86,10 +86,17 @@ cp .env.example .env.local
 
 ### 목데이터 자동 갱신
 
-실험용 DB와 운영 DB 모두 가짜 플레이어 40명(시드 플레이어)과 경기 기록이 있습니다. 매시 5분에 Supabase Cron 작업 `rallit-refresh-mock-data`가 지나간 경기의 결과와 앞으로 2주의 열린 매치를 채워서, 이번 주·이번 달 순위가 늘 채워져 있습니다.
+실험용 DB와 운영 DB 모두 가짜 플레이어 40명(시드 플레이어)과 경기 기록이 있습니다. Supabase Cron 작업 세 개가 돌고 있습니다.
+
+| 작업                       | 주기                       | 하는 일                                                                                                       |
+| -------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `rallit-refresh-mock-data` | 매시 5분                   | 시드 플레이어끼리의 지난 경기와 앞으로 2주 매치를 채워 이번 주·이번 달 순위를 늘 채워 둠                      |
+| `rallit-mock-bot`          | 5분마다                    | 시드 플레이어가 테스터의 제안·신청·결과에 반응하고, '경기 제안 받기'를 켠 사용자에게 먼저 제안(하루 1건 이하) |
+| `rallit-cron-log-cleanup`  | 매일 04:10 UTC(서울 13:10) | 7일보다 오래된 pg_cron 실행 기록 지우기(사용자 데이터는 지우지 않음)                                          |
 
 - 시드 플레이어는 이메일이 `@seed.rallit.invalid`, id가 `5eed0000-`로 시작합니다. 로그인할 수 없는 계정입니다.
-- 끄기: Supabase 대시보드 SQL Editor에서 `select cron.unschedule('rallit-refresh-mock-data');`
+- 봇 덕분에 테스터 혼자서도 제안 -> 수락 -> 입금 -> 결과 입력·확인 -> 랭킹 변화까지 체험할 수 있습니다. 반응 확률과 시각은 [scripts/seed/README.md](scripts/seed/README.md)의 "시드 플레이어 봇"에 있습니다.
+- 끄기: Supabase 대시보드 SQL Editor에서 `select cron.unschedule('rallit-mock-bot');`(봇), `select cron.unschedule('rallit-refresh-mock-data');`(자동 갱신), `select cron.unschedule('rallit-cron-log-cleanup');`(실행 기록 정리)
 - 다시 켜기, 상태 확인, 지우기: [scripts/seed/README.md](scripts/seed/README.md)
 
 ### 실험용 DB 테스트 계정
