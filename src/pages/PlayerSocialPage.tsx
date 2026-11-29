@@ -38,6 +38,7 @@ import {
   type SocialToast,
 } from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
+import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
 async function loadSocial(userId: string) {
@@ -61,6 +62,8 @@ export default function PlayerSocialPage() {
     loadSocial(userId),
   );
   const [busyId, setBusyId] = useState<string | null>(null);
+  // PC에서 최근 함께 친 사람 목록을 마우스로 끌어 넘길 수 있게 합니다.
+  const partnerDrag = useHorizontalMouseDrag();
   // 제안 보내기·받은 제안 화면에서 돌아올 때 경로 상태로 넘긴 토스트를 띄웁니다.
   const [toast, setToast] = useState<PageToastState>(() =>
     readSocialToast(location.state),
@@ -202,7 +205,10 @@ export default function PlayerSocialPage() {
                 <h2 className="typography-label-l-bold m-0 text-fg-neutral-default">
                   최근 함께 친 사람
                 </h2>
-                <div className="-mx-unit-16 flex snap-x scroll-px-unit-16 gap-medium overflow-x-auto px-unit-16 [scrollbar-width:none]">
+                <div
+                  {...partnerDrag}
+                  className="-mx-unit-16 flex snap-x scroll-px-unit-16 gap-medium overflow-x-auto px-unit-16 [scrollbar-width:none]"
+                >
                   {partners.map((partner) => (
                     <div
                       key={partner.userId}

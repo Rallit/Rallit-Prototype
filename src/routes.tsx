@@ -116,9 +116,9 @@ export const routes: PrototypeRoute[] = [
         <PlayerSocialPage />
       </ProtectedRoute>
     ),
-    title: "플레이어 탭",
+    title: "플레이어 탭 (소셜)",
     description:
-      "소셜, 프로필 완성, 나와 맞는 플레이어, 플레이어 프로필 (로그인 필요)",
+      "받은·보낸 제안, 함께 친 사람, 나와 맞는 플레이어, 프로필과 경기 제안 (로그인 필요)",
   },
   {
     path: PLAYER_RANKING_PATH,
@@ -185,6 +185,9 @@ export const routes: PrototypeRoute[] = [
         <MatchStatusPage />
       </ProtectedRoute>
     ),
+    title: "매치 현황",
+    description:
+      "참여 대기와 입금, 내 매치, 결과 입력·확인·이의 제기와 랭킹 변화 (로그인 필요)",
   },
   {
     path: MATCH_WAITING_PATH,

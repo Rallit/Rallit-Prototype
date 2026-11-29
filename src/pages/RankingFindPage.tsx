@@ -38,6 +38,7 @@ import {
 } from "@/features/ranking/find";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
+import { matchBadgeLabel } from "@/features/match/status";
 
 const PLAYER_LIMIT = 6;
 const MATCH_LIMIT = 5;
@@ -201,7 +202,7 @@ export default function RankingFindPage() {
                         match={match}
                         leadingBadge={
                           <Badge variant="brand">
-                            모집중 {match.activeCount}/{match.capacity}
+                            {matchBadgeLabel(match)}
                           </Badge>
                         }
                       />

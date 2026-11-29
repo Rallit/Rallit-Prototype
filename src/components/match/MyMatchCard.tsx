@@ -7,7 +7,9 @@ import {
   matchFormatLabels,
 } from "@/features/player/format";
 import {
-  matchStateLabels,
+  headcountLabel,
+  isAwaitingPayment,
+  matchStateLabel,
   participantStatusLabels,
 } from "@/features/match/status";
 
@@ -18,19 +20,31 @@ type MyMatchCardProps = {
 // 매치 현황의 날짜별 매치 카드: 매치 상태·호스트·랭킹·내 신청 상태 배지, D-day, 시간과 코트, 인원과 경기 방식.
 // 매치 상세 화면은 이번 범위가 아니라 누를 수 없습니다.
 export function MyMatchCard({ match }: MyMatchCardProps) {
+  const ownPayment = match.myStatus === "PAYMENT_PENDING";
   return (
     <article className="flex flex-col gap-small rounded-lg bg-neutral-default p-inset-large">
       <div className="flex items-start justify-between gap-small">
         <div className="flex flex-wrap gap-micro">
-          <Badge variant={match.matchState === "CONFIRMED" ? "blue" : "brand"}>
-            {matchStateLabels[match.matchState]}
-          </Badge>
+          {/* 내 입금이 남아 정원이 찬 매치는 '입금 대기 중' 대신 내 상태(입금 대기)만 보여 줍니다. */}
+          {!(ownPayment && isAwaitingPayment(match)) && (
+            <Badge
+              variant={
+                match.matchState === "CONFIRMED"
+                  ? "blue"
+                  : isAwaitingPayment(match)
+                    ? "neutral"
+                    : "brand"
+              }
+            >
+              {matchStateLabel(match)}
+            </Badge>
+          )}
           {match.isHost && <Badge variant="neutral">호스트</Badge>}
           {match.matchType === "RANKING" && (
             <Badge variant="neutral">랭킹 매치</Badge>
           )}
           {match.myStatus !== "CONFIRMED" && (
-            <Badge variant="neutral">
+            <Badge variant={ownPayment ? "brand" : "neutral"}>
               {participantStatusLabels[match.myStatus]}
             </Badge>
           )}
@@ -46,9 +60,13 @@ export function MyMatchCard({ match }: MyMatchCardProps) {
         <span className="flex items-center gap-unit-4">
           <img src={participantIcon} alt="" className="block size-4" />
           <span
-            aria-label={`인원 ${match.activeCount}명, 정원 ${match.capacity}명`}
+            aria-label={
+              isAwaitingPayment(match)
+                ? `확정 ${match.confirmedCount}명, 입금 대기 ${match.activeCount - match.confirmedCount}명, 정원 ${match.capacity}명`
+                : `인원 ${match.activeCount}명, 정원 ${match.capacity}명`
+            }
           >
-            {match.activeCount}/{match.capacity}
+            {headcountLabel(match)}
           </span>
         </span>
         <span
