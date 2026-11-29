@@ -7,8 +7,11 @@ import type {
 // Supabase가 없을 때 결과 화면이 한 번씩 그려질 정도의 최소 목 데이터입니다.
 // 풍성한 데이터는 Supabase DB의 시드(scripts/seed/player_tab_seed.sql)에 있습니다.
 
+/** 지금부터 hours시간 뒤의 정각 */
 function hoursFromNow(hours: number) {
-  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+  const date = new Date(Date.now() + hours * 60 * 60 * 1000);
+  date.setMinutes(0, 0, 0);
+  return date.toISOString();
 }
 
 const matchInfo = {

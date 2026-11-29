@@ -1,19 +1,29 @@
-import { PageLayout } from "@/design-system/PageLayout";
-import { TextButton } from "@/design-system/TextButton";
-import { useAuthContext } from "@/hooks/useAuthContext";
+import { useNavigate } from "react-router";
+import { NoticeCard } from "@/components/common/NoticeCard";
+import { TabLayout } from "@/components/common/TabLayout";
+import { ActionButton } from "@/design-system/ActionButton";
+import { PLAYER_SOCIAL_PATH } from "@/features/player/paths";
 
-// 온보딩을 마치면 오는 서비스 홈입니다. 아직 내용 없이 비워 둡니다.
-// 로그아웃 버튼은 다른 계정으로 로그인·온보딩을 다시 시험해 보기 위한 것입니다.
+// 온보딩을 마치면 오는 서비스 홈(하단 탭의 홈)입니다. 이번 범위가 아니라 최소 안내만 둡니다.
+// 로그아웃은 마이 탭에 있습니다.
 export default function HomePage() {
-  const { logout } = useAuthContext();
+  const navigate = useNavigate();
 
   return (
-    <PageLayout
-      footer={
-        <div className="flex justify-center py-inset-medium">
-          <TextButton label="로그아웃" onClick={() => void logout()} />
-        </div>
-      }
-    />
+    <TabLayout title="홈">
+      <div className="pt-inset-small pb-inset-extra-large">
+        <NoticeCard
+          title="홈 화면은 준비 중이에요"
+          description="플레이어 탭에서 나와 맞는 플레이어를 찾고 경기를 제안해 보세요"
+        >
+          <ActionButton
+            className="mt-inset-small"
+            onClick={() => void navigate(PLAYER_SOCIAL_PATH)}
+          >
+            플레이어 탭으로
+          </ActionButton>
+        </NoticeCard>
+      </div>
+    </TabLayout>
   );
 }

@@ -10,8 +10,11 @@ import type {
 // 풍성한 데이터는 Supabase DB의 시드(scripts/seed/player_tab_seed.sql)에 있습니다.
 // 닉네임은 모두 지어낸 값입니다. "mock-user"는 목 로그인 사용자(src/mocks/authUser.ts)입니다.
 
+/** 지금부터 hours시간 뒤의 정각 */
 function hoursFromNow(hours: number) {
-  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+  const date = new Date(Date.now() + hours * 60 * 60 * 1000);
+  date.setMinutes(0, 0, 0);
+  return date.toISOString();
 }
 
 export const mockPlayerProfiles: PlayerProfile[] = [

@@ -130,6 +130,14 @@ function toPlayerProfile(row: PlayerProfileRow): PlayerProfile {
 let mockProfiles = [...mockPlayerProfiles];
 let mockDemoCreated = false;
 
+/**
+ * 목 모드에서 체험용 데이터를 채웠는지. 채우기 전에는 받은 제안·보낸 제안·최근 함께 친 사람이
+ * 비어 있어 소셜 첫 진입 화면을 볼 수 있습니다. (proposals.ts가 함께 씁니다)
+ */
+export function hasMockDemoActivity() {
+  return mockDemoCreated;
+}
+
 /** 플레이어 공개 프로필. 로그인한 본인의 프로필도 이 함수로 읽습니다. */
 export async function getPlayerProfile(
   userId: string,
@@ -204,7 +212,7 @@ export async function listProposalPlayers(): Promise<ProposalPlayer[]> {
 
 /** 최근 함께 친 사람: 내 최근 경기 5개의 다른 참가자. 최근에 친 순입니다. */
 export async function listRecentPartners(): Promise<RecentPartner[]> {
-  if (!supabase) return mockRecentPartners();
+  if (!supabase) return mockDemoCreated ? mockRecentPartners() : [];
 
   const { data, error } = await supabase.rpc("list_recent_partners");
   if (error) throw error;

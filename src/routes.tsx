@@ -7,6 +7,17 @@ import {
   ONBOARDING_PATH,
   SERVICE_HOME_PATH,
 } from "@/features/auth/paths";
+import {
+  MATCHING_PLAYERS_PATH,
+  MATCH_STATUS_PATH,
+  MY_PATH,
+  PLAYER_PROFILE_ROUTE,
+  PLAYER_RANKING_PATH,
+  PLAYER_SOCIAL_PATH,
+  PROFILE_SETUP_PATH,
+  PROPOSE_ROUTE,
+  RECEIVED_PROPOSAL_ROUTE,
+} from "@/features/player/paths";
 
 // 화면(src/pages)은 lazy로 불러옵니다. 화면별로 파일이 나뉘어 첫 화면이 빨리 뜹니다.
 const AuthCallbackPage = lazy(() => import("@/pages/AuthCallbackPage"));
@@ -17,9 +28,18 @@ const ExampleMatchCreatePage = lazy(
 const ExampleMatchListPage = lazy(() => import("@/pages/ExampleMatchListPage"));
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
+const MatchingPlayersPage = lazy(() => import("@/pages/MatchingPlayersPage"));
+const MatchStatusPage = lazy(() => import("@/pages/MatchStatusPage"));
+const MyPage = lazy(() => import("@/pages/MyPage"));
 const OnboardingIntroPage = lazy(() => import("@/pages/OnboardingIntroPage"));
 const OnboardingPage = lazy(() => import("@/pages/OnboardingPage"));
+const PlayerProfilePage = lazy(() => import("@/pages/PlayerProfilePage"));
+const PlayerRankingPage = lazy(() => import("@/pages/PlayerRankingPage"));
+const PlayerSocialPage = lazy(() => import("@/pages/PlayerSocialPage"));
+const ProfileSetupPage = lazy(() => import("@/pages/ProfileSetupPage"));
+const ProposeMatchPage = lazy(() => import("@/pages/ProposeMatchPage"));
 const RankingPage = lazy(() => import("@/pages/RankingPage"));
+const ReceivedProposalPage = lazy(() => import("@/pages/ReceivedProposalPage"));
 
 export type PrototypeRoute = {
   path: string;
@@ -69,6 +89,82 @@ export const routes: PrototypeRoute[] = [
     element: (
       <ProtectedRoute onboarding="completed">
         <HomePage />
+      </ProtectedRoute>
+    ),
+  },
+  // 플레이어 탭과 하단 탭 화면. 로그인과 온보딩을 마친 사용자만 봅니다.
+  {
+    path: PLAYER_SOCIAL_PATH,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <PlayerSocialPage />
+      </ProtectedRoute>
+    ),
+    title: "플레이어 탭",
+    description:
+      "소셜, 프로필 완성, 나와 맞는 플레이어, 플레이어 프로필 (로그인 필요)",
+  },
+  {
+    path: PLAYER_RANKING_PATH,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <PlayerRankingPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: PROFILE_SETUP_PATH,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <ProfileSetupPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: MATCHING_PLAYERS_PATH,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <MatchingPlayersPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: PLAYER_PROFILE_ROUTE,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <PlayerProfilePage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: PROPOSE_ROUTE,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <ProposeMatchPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: RECEIVED_PROPOSAL_ROUTE,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <ReceivedProposalPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: MATCH_STATUS_PATH,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <MatchStatusPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: MY_PATH,
+    element: (
+      <ProtectedRoute onboarding="completed">
+        <MyPage />
       </ProtectedRoute>
     ),
   },
