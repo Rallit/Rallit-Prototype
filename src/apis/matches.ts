@@ -201,6 +201,10 @@ export async function payMatchFee(matchId: string): Promise<void> {
             myStatus: "CONFIRMED",
             paidAt: new Date().toISOString(),
             confirmedCount: match.confirmedCount + 1,
+            matchState:
+              match.confirmedCount + 1 >= match.capacity
+                ? "CONFIRMED"
+                : match.matchState,
           }
         : match,
     );

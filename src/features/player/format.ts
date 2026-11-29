@@ -209,3 +209,18 @@ export function upcomingSeoulDays(count: number, now = new Date()): SeoulDay[] {
 export function isPast(iso: string, now = Date.now()) {
   return new Date(iso).getTime() <= now;
 }
+
+/** "11시-13시", 분이 있으면 "10시 30분-12시" */
+export function formatTimeRange(startsAt: string, endsAt: string) {
+  const label = (iso: string) => {
+    const { hour, minute } = seoulParts(new Date(iso));
+    return minute === 0 ? `${hour}시` : `${hour}시 ${minute}분`;
+  };
+  return `${label(startsAt)}-${label(endsAt)}`;
+}
+
+/** "12.3 (목)" */
+export function formatDateLabel(iso: string) {
+  const { month, day, weekday } = seoulParts(new Date(iso));
+  return `${month}.${day} (${weekday})`;
+}
