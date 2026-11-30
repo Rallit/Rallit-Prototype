@@ -251,8 +251,8 @@ commit;
 
 -- 결과 확인
 select
-  (select count(*) from public.player_profiles where user_id::text like '5eed0000-%') as seed_players,
-  (select count(*) from public.matches m where m.host_id::text like '5eed0000-%') as matches,
+  (select count(*) from public.player_profiles where private.is_seed(user_id)) as seed_players,
+  (select count(*) from public.matches m where private.is_seed(m.host_id)) as matches,
   (select count(*) from public.match_results) as results,
   (select count(*) from public.ranking_points) as ranking_points,
   (select count(*) from public.match_proposals) as proposals,
