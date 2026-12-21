@@ -77,7 +77,15 @@ function findResultMatch(matchId: string) {
 /** 경기마다 기록된 게임. 처음 읽을 때 만듭니다. */
 const gameStore = new Map<string, MatchGame[]>();
 const forfeitStore = new Map<string, string[]>();
+/** 게임이나 기권·노쇼가 바뀔 때마다 오르는 값 */
+const versionStore = new Map<string, number>();
+/** 결과 화면을 본 경기. 보기 전에는 결과 확인 할 일(CONFIRM)로 보여 줍니다. */
+const readMatches = new Set<string>();
 let nextGameId = 1;
+
+function bumpVersion(matchId: string) {
+  versionStore.set(matchId, (versionStore.get(matchId) ?? 0) + 1);
+}
 
 function storedGames(matchId: string, opponent: GamePlayer, endsAt: string) {
   const saved = gameStore.get(matchId);
@@ -102,12 +110,14 @@ function mockError(code: string, message: string) {
   return { code, message };
 }
 
+/** 상대가 게임을 기록해 둔 경기라 결과 화면을 보기 전까지 결과 확인 할 일로 보여 줍니다. */
 export function mockResultTasks(): ResultTask[] {
   const match = resultMatches[0];
+  if (readMatches.has(match.matchId)) return [];
   return [
     {
       ...matchInfo,
-      task: "INPUT",
+      task: "CONFIRM",
       matchId: match.matchId,
       resultId: null,
       disputeId: null,
@@ -126,6 +136,7 @@ export function mockMatchGames(matchId: string): MatchGames | null {
   const endsAt = hoursFromNow(match.endsHours);
   const games = storedGames(matchId, match.opponent, endsAt);
   const deadline = hoursFromNow(match.endsHours + 72);
+  readMatches.add(matchId);
   return {
     matchId,
     matchType: matchInfo.matchType,
@@ -142,6 +153,7 @@ export function mockMatchGames(matchId: string): MatchGames | null {
     players: [ME, match.opponent],
     games: [...games],
     myPoints: match.confirmed ? { outcome: "WIN", points: 4 } : null,
+    version: versionStore.get(matchId) ?? 0,
   };
 }
 
@@ -156,16 +168,26 @@ function toPlayers(matchId: string, ids: string[]) {
     (id) =>
       all.find((player) => player.userId === id) ?? {
         userId: id,
-        nickname: "알 수 없음",
+        nickname: "알 수 없는 플레이어",
       },
   );
 }
 
-function editableGames(matchId: string) {
+function conflict() {
+  return mockError(
+    "RL004",
+    "다른 참가자가 먼저 고쳤어요. 최신 기록을 확인해 주세요.",
+  );
+}
+
+function editableGames(matchId: string, expectedVersion?: number) {
   const data = mockMatchGames(matchId);
   if (!data) throw mockError("RL004", "매치를 찾지 못했어요.");
   if (data.confirmedAt) {
     throw mockError("RL003", "결과가 확정돼 더 고칠 수 없어요.");
+  }
+  if (expectedVersion !== undefined && expectedVersion !== data.version) {
+    throw conflict();
   }
   return gameStore.get(matchId) ?? [];
 }
@@ -188,22 +210,22 @@ function locateGame(gameId: string, expectedUpdatedAt: string) {
     const index = games.findIndex((game) => game.id === gameId);
     if (index === -1) continue;
     editableGames(matchId);
-    if (games[index].updatedAt !== expectedUpdatedAt) {
-      throw mockError(
-        "RL004",
-        "다른 참가자가 먼저 고쳤어요. 최신 기록을 확인해 주세요.",
-      );
-    }
+    if (games[index].updatedAt !== expectedUpdatedAt) throw conflict();
     return { matchId, games, index };
   }
   throw mockError("RL004", "다른 참가자가 이 게임을 지웠어요.");
 }
 
-export function mockAddGame(matchId: string, input: GameInput) {
-  const games = editableGames(matchId);
+export function mockAddGame(
+  matchId: string,
+  expectedVersion: number,
+  input: GameInput,
+) {
+  const games = editableGames(matchId, expectedVersion);
   const id = `mock-game-${nextGameId}`;
   nextGameId += 1;
   games.push(toGame(matchId, id, input));
+  bumpVersion(matchId);
   return id;
 }
 
@@ -214,17 +236,24 @@ export function mockUpdateGame(
 ) {
   const { matchId, games, index } = locateGame(gameId, expectedUpdatedAt);
   games[index] = toGame(matchId, gameId, input);
+  bumpVersion(matchId);
   return games[index].updatedAt;
 }
 
 export function mockDeleteGame(gameId: string, expectedUpdatedAt: string) {
-  const { games, index } = locateGame(gameId, expectedUpdatedAt);
+  const { matchId, games, index } = locateGame(gameId, expectedUpdatedAt);
   games.splice(index, 1);
+  bumpVersion(matchId);
 }
 
-export function mockSetForfeits(matchId: string, forfeitIds: string[]) {
-  editableGames(matchId);
+export function mockSetForfeits(
+  matchId: string,
+  expectedVersion: number,
+  forfeitIds: string[],
+) {
+  editableGames(matchId, expectedVersion);
   forfeitStore.set(matchId, [...forfeitIds]);
+  bumpVersion(matchId);
 }
 
 /** 결과 화면의 경기 정보 카드 */

@@ -92,6 +92,8 @@ function statusNote(data: MatchGames, mode: RecordMode) {
   if (mode.reason === "legacy") {
     return "이전 방식으로 기록된 결과예요. 세트마다 한 게임으로 보여 드려요.";
   }
+  if (mode.reason === "confirming") return "결과를 확정하고 있어요.";
+  if (mode.reason === "viewer") return null;
   const points =
     data.matchType === "RANKING" && data.myPoints
       ? ` ${myPointsCopy(data.myPoints.outcome, data.myPoints.points)}.`
@@ -120,16 +122,13 @@ export default function ResultInputPage() {
   const mode = data ? recordMode(data, now) : null;
   const editable = mode?.kind === "editable";
 
-  // 자동 확정 시각이 지나면 다시 불러옵니다. DB가 읽을 때 확정하고 포인트를 반영합니다.
-  const expired =
-    data !== null &&
-    !data.confirmedAt &&
-    !data.legacy &&
-    new Date(data.deadline).getTime() <= now;
-  const reloadOnExpire = useEffectEvent(reload);
+  // 자동 확정 시각이 지났는데 아직 확정 전이면 다시 불러옵니다. DB가 읽을 때 확정하고 포인트를 반영합니다.
+  // 기기 시계가 빠르거나 확정이 늦으면 확정될 때까지 30초마다 다시 불러옵니다.
+  const confirming = mode?.kind === "read-only" && mode.reason === "confirming";
+  const reloadWhileConfirming = useEffectEvent(reload);
   useEffect(() => {
-    if (expired) reloadOnExpire();
-  }, [expired]);
+    if (confirming) reloadWhileConfirming();
+  }, [confirming, now]);
 
   /** 저장·삭제를 실행하고 결과에 따라 시트를 닫을지 정합니다. */
   async function runAction(
@@ -324,7 +323,7 @@ export default function ResultInputPage() {
                 initial={emptyDraft()}
                 onSubmit={(input) =>
                   runAction(
-                    () => addMatchGame(data.matchId, input),
+                    () => addMatchGame(data.matchId, data.version, input),
                     "게임을 추가했어요",
                   )
                 }
@@ -336,7 +335,7 @@ export default function ResultInputPage() {
                 title={sheet.title}
                 format={data.format}
                 players={data.players}
-                initial={draftOf(sheet.game)}
+                initial={draftOf(sheet.game, data.players)}
                 onSubmit={(input) =>
                   runAction(
                     () =>
@@ -363,7 +362,8 @@ export default function ResultInputPage() {
                 initialIds={data.forfeitIds}
                 onSubmit={(forfeitIds) =>
                   runAction(
-                    () => setMatchForfeits(data.matchId, forfeitIds),
+                    () =>
+                      setMatchForfeits(data.matchId, data.version, forfeitIds),
                     forfeitIds.length > 0
                       ? "기권·노쇼를 저장했어요"
                       : "기권·노쇼 기록을 지웠어요",

@@ -55,6 +55,8 @@ export type MatchGames = {
   games: MatchGame[];
   /** 확정 뒤 내가 받은 랭킹 포인트. 없으면 null */
   myPoints: { outcome: GameOutcome; points: number } | null;
+  /** 게임이나 기권·노쇼가 바뀔 때마다 오르는 값. 추가와 기권·노쇼 저장 때 그대로 돌려줍니다. */
+  version: number;
 };
 
 /** 게임 추가·수정 입력 */
@@ -85,14 +87,15 @@ export type DisputeStatus =
 export type ResultTeam = "A" | "B";
 
 /**
- * 결과 기록(INPUT). 결과 확인(CONFIRM)과 결과 수정 요청 응답(CORRECTION)은 이전 방식의 값으로,
- * 지금은 돌아오지 않습니다.
+ * 결과 기록(INPUT): 아직 아무도 게임을 기록하지 않은 경기.
+ * 결과 확인(CONFIRM): 다른 참가자가 게임이나 기권·노쇼를 기록·수정한 뒤 내가 결과 화면을 보지 않은 경기.
+ * 결과 수정 요청 응답(CORRECTION)은 이전 방식의 값으로, 지금은 돌아오지 않습니다.
  */
 export type ResultTaskKind = "INPUT" | "CONFIRM" | "CORRECTION";
 
 /**
- * 매치 현황 상단 '결과 입력 필요' 카드 한 장입니다.
- * 경기가 끝나고 72시간 안이고 아직 아무도 게임을 기록하지 않은 경기입니다.
+ * 매치 현황 상단 '결과 입력 필요'·'결과 확인 요청' 카드 한 장입니다.
+ * 경기가 끝나고 72시간 안이고 아직 확정되지 않은 경기입니다(ResultTaskKind 참고).
  */
 export type ResultTask = {
   task: ResultTaskKind;

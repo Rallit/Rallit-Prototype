@@ -73,12 +73,13 @@ type MatchGamesRow = {
   players: { user_id: string; nickname: string }[];
   games: MatchGameRow[];
   my_points: { outcome: GameOutcome; points: number } | null;
+  version: number;
 };
 
 function toPlayers(ids: string[], nicknames: (string | null)[]): GamePlayer[] {
   return ids.map((userId, index) => ({
     userId,
-    nickname: nicknames[index] ?? "알 수 없음",
+    nickname: nicknames[index] ?? "알 수 없는 플레이어",
   }));
 }
 
@@ -114,6 +115,7 @@ function toMatchGames(row: MatchGamesRow): MatchGames {
     })),
     games: row.games.map(toMatchGame),
     myPoints: row.my_points,
+    version: row.version,
   };
 }
 
@@ -122,8 +124,10 @@ function notFound() {
 }
 
 /**
- * 결과를 기록할 경기(경기가 끝나고 72시간 안, 아직 아무도 게임을 기록하지 않음). 기한이 이른 순입니다.
- * 홈 배너와 매치 현황이 씁니다. task는 언제나 "INPUT"이고 deadline은 자동 확정 시각입니다.
+ * 결과를 기록하거나 확인할 경기(경기가 끝나고 72시간 안, 확정 전). 기한이 이른 순입니다.
+ * 홈 배너와 매치 현황이 씁니다. deadline은 자동 확정 시각입니다.
+ * - INPUT: 아직 아무도 게임을 기록하지 않음
+ * - CONFIRM: 다른 참가자가 기록·수정했고 내가 결과 화면(getMatchGames)을 아직 보지 않음
  */
 export async function listMyResultTasks(): Promise<ResultTask[]> {
   if (!supabase) return mockResultTasks();
@@ -153,6 +157,7 @@ export async function listMyResultTasks(): Promise<ResultTask[]> {
  * 결과 기록 화면의 경기와 게임 목록.
  * 경기 참가자는 언제나, 다른 사용자는 확정된 결과만 볼 수 있습니다(아니면 RL005).
  * 확정 시각이 지났으면 읽을 때 확정하고 포인트를 반영합니다.
+ * 참가자가 읽으면 본 시각을 남겨 결과 확인 할 일(CONFIRM)이 사라집니다.
  */
 export async function getMatchGames(matchId: string): Promise<MatchGames> {
   if (!supabase) {
@@ -168,15 +173,21 @@ export async function getMatchGames(matchId: string): Promise<MatchGames> {
   return toMatchGames(data as MatchGamesRow);
 }
 
-/** 게임 추가. 새 게임 id를 돌려줍니다. 확정됐으면 RL003, 입력값이 맞지 않으면 RL006을 던집니다. */
+/**
+ * 게임 추가. 새 게임 id를 돌려줍니다. expectedVersion은 화면에 보여 준 경기의 version입니다.
+ * 그사이 다른 참가자가 게임이나 기권·노쇼를 바꿨으면 RL004, 확정됐으면 RL003,
+ * 입력값이 맞지 않으면 RL006을 던집니다.
+ */
 export async function addMatchGame(
   matchId: string,
+  expectedVersion: number,
   input: GameInput,
 ): Promise<string> {
-  if (!supabase) return mockAddGame(matchId, input);
+  if (!supabase) return mockAddGame(matchId, expectedVersion, input);
 
   const { data, error } = await supabase.rpc("add_match_game", {
     p_match_id: matchId,
+    p_expected_version: expectedVersion,
     p_winner_ids: input.winnerIds,
     p_loser_ids: input.loserIds,
     p_winner_score: input.winnerScore,
@@ -229,18 +240,21 @@ export async function deleteMatchGame(
 /**
  * 기권하거나 오지 않은 플레이어를 정합니다(랭킹 매치만). 빈 목록이면 모두 지웁니다.
  * 고른 플레이어는 확정될 때 랭킹 포인트 3점이 빠집니다.
+ * 추가와 같은 방식으로 다른 참가자가 먼저 바꿨는지 확인합니다(RL004).
  */
 export async function setMatchForfeits(
   matchId: string,
+  expectedVersion: number,
   forfeitIds: string[],
 ): Promise<void> {
   if (!supabase) {
-    mockSetForfeits(matchId, forfeitIds);
+    mockSetForfeits(matchId, expectedVersion, forfeitIds);
     return;
   }
 
   const { error } = await supabase.rpc("set_match_forfeits", {
     p_match_id: matchId,
+    p_expected_version: expectedVersion,
     p_forfeit_ids: forfeitIds,
   });
   if (error) throw error;

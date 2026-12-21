@@ -20,8 +20,14 @@ export type RecordMode =
   | { kind: "before-start" }
   /** 게임을 더하고 고칠 수 있음 */
   | { kind: "editable" }
-  /** 보기만 함: 확정됨, 이전 방식으로 기록됨, 참가자가 아님 */
-  | { kind: "read-only"; reason: "confirmed" | "legacy" | "viewer" };
+  /**
+   * 보기만 함: 확정됨, 확정 시각이 지나 DB가 확정하는 중, 이전 방식으로 기록됨, 참가자가 아님.
+   * 확정 여부는 DB의 confirmedAt으로만 정하고, 기기 시계는 확정 중인지 판단하는 데만 씁니다.
+   */
+  | {
+      kind: "read-only";
+      reason: "confirmed" | "confirming" | "legacy" | "viewer";
+    };
 
 export function recordMode(data: MatchGames, now: number): RecordMode {
   if (data.matchType === "RALLY") {
@@ -35,8 +41,9 @@ export function recordMode(data: MatchGames, now: number): RecordMode {
     return { kind: "blocked", title: "취소된 매치예요" };
   }
   if (data.legacy) return { kind: "read-only", reason: "legacy" };
-  if (data.confirmedAt || new Date(data.deadline).getTime() <= now) {
-    return { kind: "read-only", reason: "confirmed" };
+  if (data.confirmedAt) return { kind: "read-only", reason: "confirmed" };
+  if (new Date(data.deadline).getTime() <= now) {
+    return { kind: "read-only", reason: "confirming" };
   }
   if (!data.isParticipant) return { kind: "read-only", reason: "viewer" };
   if (new Date(data.startsAt).getTime() > now) return { kind: "before-start" };
@@ -99,10 +106,15 @@ export function emptyDraft(): GameDraft {
   return { winnerIds: [], loserIds: [], winnerScore: "", loserScore: "" };
 }
 
-export function draftOf(game: MatchGame): GameDraft {
+/** 고칠 게임의 입력값. 지금 참가자가 아닌 플레이어(참가 취소 등)는 빼서 다시 고르게 합니다. */
+export function draftOf(game: MatchGame, players: GamePlayer[]): GameDraft {
+  const current = (side: GamePlayer[]) =>
+    side
+      .map((player) => player.userId)
+      .filter((id) => players.some((player) => player.userId === id));
   return {
-    winnerIds: game.winners.map((player) => player.userId),
-    loserIds: game.losers.map((player) => player.userId),
+    winnerIds: current(game.winners),
+    loserIds: current(game.losers),
     winnerScore: game.winnerScore === null ? "" : String(game.winnerScore),
     loserScore: game.loserScore === null ? "" : String(game.loserScore),
   };
