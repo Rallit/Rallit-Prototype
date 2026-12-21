@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { listMyMatches, listOpenMatches } from "@/apis/matches";
 import { getPlayerProfile, listProposalPlayers } from "@/apis/players";
 import { getPlayerRanking } from "@/apis/rankings";
 import { MatchCard } from "@/components/common/MatchCard";
 import { NoticeCard } from "@/components/common/NoticeCard";
+import { PageToast, type PageToastState } from "@/components/common/PageToast";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { RankingPlayerCard } from "@/components/ranking/RankingPlayerCard";
 import { Badge } from "@/design-system/Badge";
@@ -38,6 +39,7 @@ import {
 } from "@/features/ranking/find";
 import { RANKING_MATCH_CREATE_PATH } from "@/features/ranking/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
+import { useProposeReturn } from "@/hooks/useProposeReturn";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
 const PLAYER_LIMIT = 6;
@@ -74,7 +76,10 @@ async function loadFind(userId: string) {
 // 랭킹 매치 제안을 받는 플레이어([경기 제안]은 '랭킹 매치로 제안'을 켠 제안 시트), 랭킹 매치 직접 열기.
 export default function RankingFindPage() {
   const navigate = useNavigate();
-  const location = useLocation();
+  // 상대에게 제안을 보내면 이 화면으로 돌아와 토스트를 띄웁니다.
+  const { routeToast, goBack, proposeState } =
+    useProposeReturn(PLAYER_RANKING_PATH);
+  const [toast, setToast] = useState<PageToastState>(routeToast);
   const { authState } = useAuthContext();
   const userId = authState.status === "authenticated" ? authState.user.id : "";
   const [resource, reload] = useAsyncResource(userId || null, () =>
@@ -113,15 +118,7 @@ export default function RankingFindPage() {
     <PageLayout
       background="weak"
       header={
-        <Header
-          variant="subpage"
-          title="랭킹 매치 상대 찾기"
-          onBack={() =>
-            location.key === "default"
-              ? void navigate(PLAYER_RANKING_PATH, { replace: true })
-              : void navigate(-1)
-          }
-        />
+        <Header variant="subpage" title="랭킹 매치 상대 찾기" onBack={goBack} />
       }
     >
       <div className="flex flex-col gap-7 pt-inset-small pb-unit-32">
@@ -240,6 +237,7 @@ export default function RankingFindPage() {
                         onPropose={() =>
                           void navigate(
                             proposePath(player.userId, { ranking: true }),
+                            { state: proposeState },
                           )
                         }
                       />
@@ -264,6 +262,7 @@ export default function RankingFindPage() {
           </>
         )}
       </div>
+      <PageToast toast={toast} onDismiss={() => setToast(null)} bottom="page" />
     </PageLayout>
   );
 }

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { cancelMatchApplication, getMyMatchStatus } from "@/apis/matches";
 import type { MyMatch } from "@/apis/matches.types";
 import { PageToast, type PageToastState } from "@/components/common/PageToast";
@@ -31,7 +31,11 @@ import {
 import { guestCancelReasonText } from "@/features/match-manage/cancel";
 import { courtTitle } from "@/features/match-manage/format";
 import { errorMessage } from "@/features/player/format";
-import { MATCH_STATUS_PATH, playerProfilePath } from "@/features/player/paths";
+import {
+  MATCH_STATUS_PATH,
+  playerProfilePath,
+  readSocialToast,
+} from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 
 /** 고객센터 채널이 없어 [문의하기]는 안내 토스트만 띄웁니다. */
@@ -41,13 +45,23 @@ const SUPPORT_TOAST = "고객센터 문의는 베타 안내 채널로 보내주�
 // 그리고 거절·만료·내가 취소한 신청. 내가 연 매치면 신청자 관리 화면으로 보냅니다.
 export default function MatchProgressPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { matchId = "" } = useParams();
   const [resource, reload] = useAsyncResource(matchId || null, () =>
     getMyMatchStatus(matchId),
   );
   const [cancelOpen, setCancelOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState<PageToastState>(null);
+  // 받은 제안을 수락하고 들어오면 "제안을 수락했어요" 토스트를 띄웁니다.
+  const [toast, setToast] = useState<PageToastState>(() =>
+    readSocialToast(location.state),
+  );
+  const hasRouteToast = readSocialToast(location.state) !== null;
+
+  useEffect(() => {
+    // 새로고침이나 뒤로 가기로 같은 토스트가 다시 뜨지 않게 경로 상태를 비웁니다.
+    if (hasRouteToast) void navigate(".", { replace: true, state: null });
+  }, [hasRouteToast, navigate]);
 
   const match = resource.status === "ready" ? resource.data : null;
   if (match?.isHost) return <Navigate to={matchManagePath(match.id)} replace />;

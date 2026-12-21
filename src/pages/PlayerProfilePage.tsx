@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import reportIcon from "../../assets/icons/report.svg";
 import { listOpenMatches } from "@/apis/matches";
 import { getPlayerLastMatchAt } from "@/apis/my";
@@ -33,6 +33,7 @@ import { formatMatchDateTime, reviewTagLabels } from "@/features/player/format";
 import { sortReviewTags } from "@/features/player/options";
 import { PLAYER_SOCIAL_PATH, proposePath } from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
+import { useProposeReturn } from "@/hooks/useProposeReturn";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
 /** 받은 후기 태그를 처음에 몇 개 보여 줄지 (Figma 3개) */
@@ -56,8 +57,10 @@ async function loadPlayer(targetUserId: string) {
 // 성별·연령대는 Figma('여성, 20대')대로 다른 사용자에게도 보여 줍니다(README 개인정보 표).
 export default function PlayerProfilePage() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { userId: targetUserId = "" } = useParams();
+  // 매치 제안을 보내면 이 프로필로 돌아와 토스트를 띄웁니다.
+  const { routeToast, goBack, proposeState } =
+    useProposeReturn(PLAYER_SOCIAL_PATH);
   const { authState } = useAuthContext();
   const myUserId =
     authState.status === "authenticated" ? authState.user.id : "";
@@ -66,7 +69,7 @@ export default function PlayerProfilePage() {
     () => loadPlayer(targetUserId),
   );
   const [showAllTags, setShowAllTags] = useState(false);
-  const [toast, setToast] = useState<PageToastState>(null);
+  const [toast, setToast] = useState<PageToastState>(routeToast);
 
   const data = resource.status === "ready" ? resource.data : null;
   const player = data?.player ?? null;
@@ -84,11 +87,7 @@ export default function PlayerProfilePage() {
         <MyHeader
           title="프로필"
           leading="close"
-          onLeading={() =>
-            void (location.key === "default"
-              ? navigate(PLAYER_SOCIAL_PATH)
-              : navigate(-1))
-          }
+          onLeading={goBack}
           trailing={
             !isMe && (
               <IconButton
@@ -134,7 +133,11 @@ export default function PlayerProfilePage() {
                   <ActionButton
                     size="M"
                     fullWidth
-                    onClick={() => void navigate(proposePath(targetUserId))}
+                    onClick={() =>
+                      void navigate(proposePath(targetUserId), {
+                        state: proposeState,
+                      })
+                    }
                   >
                     매치 제안하기
                   </ActionButton>
