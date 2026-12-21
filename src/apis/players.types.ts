@@ -79,13 +79,13 @@ export type ProposalPlayer = {
   monthRank: number | null;
   /** 실력 비슷: NTRP 차이 0.5 이하 */
   similarLevel: boolean;
-  /** 같은 지역: 활동 지역이 하나 이상 겹침 (내 프로필이 미완성이면 항상 false) */
+  /** 같은 동네: 활동 지역이 하나 이상 겹침 */
   sameArea: boolean;
-  /** 시간 맞음: 선호 시간대가 하나 이상 겹침 (내 프로필이 미완성이면 항상 false) */
+  /** 시간 맞음: 선호 시간대가 하나 이상 겹침 */
   timeMatch: boolean;
 };
 
-/** 최근 함께 친 사람: 내 최근 경기 5개의 다른 참가자 */
+/** 최근 함께한 사람: 내가 최근 진행한 3개 매치의 다른 참가자 */
 export type RecentPartner = {
   userId: string;
   nickname: string;
