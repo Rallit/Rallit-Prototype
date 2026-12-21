@@ -1,24 +1,221 @@
-import { useNavigate } from "react-router";
+import { useState } from "react";
+import { Navigate, useNavigate, useParams } from "react-router";
+import { cancelMatchApplication, getMyMatchStatus } from "@/apis/matches";
+import type { MyMatch } from "@/apis/matches.types";
+import { PageToast, type PageToastState } from "@/components/common/PageToast";
+import { StatusMessage } from "@/components/common/StatusMessage";
+import { AlertBadge } from "@/components/match-status/AlertBadge";
+import { CanceledByHostCard } from "@/components/match-status/CanceledByHostCard";
+import { MatchSummaryBox } from "@/components/match-status/MatchSummaryBox";
+import { ProgressSteps } from "@/components/match-status/ProgressSteps";
+import { RouteMapCard } from "@/components/match-status/RouteMapCard";
+import { StatusHeading } from "@/components/match-status/StatusHeading";
+import { SupportCard } from "@/components/match-status/SupportCard";
+import { Badge } from "@/design-system/Badge";
+import { Dialog } from "@/design-system/Dialog";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
+import { TextButton } from "@/design-system/TextButton";
+import { matchManagePath, matchStatusToast } from "@/features/match/paths";
+import {
+  canCancelParticipation,
+  cancelApplicationCopy,
+  cancelApplicationLabel,
+  confirmedTitle,
+  courtMapUrl,
+  endedApplicationLabel,
+  endedProgressCopy,
+  formatStepTime,
+  progressView,
+} from "@/features/match/status";
+import { guestCancelReasonText } from "@/features/match-manage/cancel";
+import { courtTitle } from "@/features/match-manage/format";
+import { errorMessage } from "@/features/player/format";
+import { MATCH_STATUS_PATH, playerProfilePath } from "@/features/player/paths";
+import { useAsyncResource } from "@/hooks/useAsyncResource";
 
-// MCH-03 신청 현황 화면 자리입니다. 화면은 T6 작업에서 채웁니다.
+/** 고객센터 채널이 없어 [문의하기]는 안내 토스트만 띄웁니다. */
+const SUPPORT_TOAST = "고객센터 문의는 베타 안내 채널로 보내주세요";
+
+// 내 신청 현황: 수락 대기(MCH-03-01), 참가 확정(MCH-03-05), 호스트가 취소함(MCH-04-05),
+// 그리고 거절·만료·내가 취소한 신청. 내가 연 매치면 신청자 관리 화면으로 보냅니다.
 export default function MatchProgressPage() {
   const navigate = useNavigate();
+  const { matchId = "" } = useParams();
+  const [resource, reload] = useAsyncResource(matchId || null, () =>
+    getMyMatchStatus(matchId),
+  );
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<PageToastState>(null);
+
+  const match = resource.status === "ready" ? resource.data : null;
+  if (match?.isHost) return <Navigate to={matchManagePath(match.id)} replace />;
+
+  async function cancelParticipation(target: MyMatch) {
+    const copy = cancelApplicationCopy(target.mySource, "progress");
+    setBusy(true);
+    try {
+      await cancelMatchApplication(target.id);
+      void navigate(MATCH_STATUS_PATH, {
+        replace: true,
+        state: matchStatusToast(copy.done),
+      });
+    } catch (error) {
+      setBusy(false);
+      setCancelOpen(false);
+      setToast({ message: errorMessage(error), error: true });
+      reload();
+    }
+  }
+
+  const copy = match ? cancelApplicationCopy(match.mySource, "progress") : null;
 
   return (
     <PageLayout
       header={
         <Header
           variant="subpage"
-          title="신청 현황"
+          title="현황"
           onBack={() => void navigate(-1)}
         />
       }
     >
-      <p className="typography-body-regular text-fg-neutral-secondary">
-        준비 중인 화면이에요
-      </p>
+      <div className="flex flex-col gap-extra-large pt-inset-large pb-inset-extra-large">
+        {resource.status === "loading" && <StatusMessage kind="loading" />}
+        {resource.status === "error" && (
+          <StatusMessage
+            kind="error"
+            message={`신청 현황을 불러오지 못했어요. ${resource.message}`}
+            onRetry={reload}
+          />
+        )}
+        {resource.status === "ready" && !match && (
+          <StatusMessage
+            kind="error"
+            message="신청 기록을 찾지 못했어요. 끝난 신청은 7일 뒤 사라져요."
+          />
+        )}
+        {match && (
+          <ProgressContent
+            match={match}
+            busy={busy}
+            onCancel={() => setCancelOpen(true)}
+            onContact={() => setToast({ message: SUPPORT_TOAST })}
+          />
+        )}
+      </div>
+
+      <Dialog
+        open={cancelOpen}
+        title={copy?.title ?? ""}
+        description={copy?.description}
+        confirmLabel="취소하기"
+        cancelLabel="돌아가기"
+        confirmDisabled={busy}
+        onConfirm={() => {
+          if (match) void cancelParticipation(match);
+        }}
+        onCancel={() => {
+          if (!busy) setCancelOpen(false);
+        }}
+      />
+      <PageToast toast={toast} onDismiss={() => setToast(null)} bottom="page" />
     </PageLayout>
+  );
+}
+
+type ProgressContentProps = {
+  match: MyMatch;
+  busy: boolean;
+  onCancel: () => void;
+  onContact: () => void;
+};
+
+function ProgressContent({
+  match,
+  busy,
+  onCancel,
+  onContact,
+}: ProgressContentProps) {
+  const view = progressView(match);
+  const summary = (
+    <div className="flex flex-col gap-medium">
+      <MatchSummaryBox match={match} />
+      {canCancelParticipation(match) && (
+        <TextButton
+          label={cancelApplicationLabel(match.mySource)}
+          disabled={busy}
+          onClick={onCancel}
+          className="self-end text-fg-accent-assistive!"
+        />
+      )}
+    </div>
+  );
+
+  if (view === "HOST_CANCELED") {
+    return (
+      <>
+        <StatusHeading
+          badge={<AlertBadge>취소된 매치</AlertBadge>}
+          title="호스트가 매치를 취소했어요."
+          description="이 매치는 이제 마이페이지에서 확인할 수 있어요."
+        />
+        <CanceledByHostCard
+          hostNickname={match.hostNickname}
+          hostPath={playerProfilePath(match.hostId)}
+          reason={guestCancelReasonText(
+            match.cancelReason,
+            match.cancelReasonDetail,
+          )}
+        />
+        <MatchSummaryBox match={match} />
+      </>
+    );
+  }
+
+  if (view === "WAITING") {
+    return (
+      <>
+        <StatusHeading
+          badge={<Badge variant="neutral">수락 대기</Badge>}
+          title="호스트 답변을 기다리는 중"
+          description="24시간 내로 답변이 올 거예요"
+        />
+        <ProgressSteps appliedLabel={formatStepTime(match.statusChangedAt)} />
+        {summary}
+      </>
+    );
+  }
+
+  if (view === "CONFIRMED") {
+    return (
+      <>
+        <StatusHeading
+          badge={<Badge variant="blue-inverse">참가확정</Badge>}
+          title={confirmedTitle(match.startsAt)}
+          description="시간에 맞춰 매치 장소에 도착해주세요"
+        />
+        <RouteMapCard
+          courtName={courtTitle(match)}
+          courtAddress={match.courtAddress}
+          mapUrl={courtMapUrl(match)}
+        />
+        {summary}
+        <SupportCard onContact={onContact} />
+      </>
+    );
+  }
+
+  const ended = endedProgressCopy(match);
+  return (
+    <>
+      <StatusHeading
+        badge={<Badge variant="neutral">{endedApplicationLabel(match)}</Badge>}
+        title={ended.title}
+        description={ended.description}
+      />
+      <MatchSummaryBox match={match} />
+    </>
   );
 }

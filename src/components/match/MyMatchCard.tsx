@@ -1,80 +1,71 @@
-import participantIcon from "../../../assets/icons/match-participant.svg";
+import type { ReactNode } from "react";
 import type { MyMatch } from "@/apis/matches.types";
+import { MatchCard } from "@/components/common/MatchCard";
 import { Badge } from "@/design-system/Badge";
+import { headcountLabel, isUnderfilled } from "@/features/match/status";
 import {
   formatDday,
-  formatTimeRange,
+  formatMatchDateTime,
+  formatNtrpRange,
+  formatWon,
   matchFormatLabels,
 } from "@/features/player/format";
-import {
-  headcountLabel,
-  isAwaitingPayment,
-  matchStateLabel,
-  participantStatusLabels,
-} from "@/features/match/status";
 
 type MyMatchCardProps = {
   match: MyMatch;
+  /** 누르면 갈 곳. 내가 연 매치는 신청자 관리, 참가한 매치는 신청 현황 */
+  to: string;
+  /** 카드 아래에 붙일 것(참여 대기의 [신청 취소] 등) */
+  footer?: ReactNode;
+  /** 배지 줄. 주지 않으면 매치 상태와 D-day 배지를 붙입니다. */
+  badges?: ReactNode;
 };
 
-// 매치 현황의 날짜별 매치 카드: 매치 상태·호스트·랭킹·내 신청 상태 배지, D-day, 시간과 코트, 인원과 경기 방식.
-// 매치 상세 화면은 이번 범위가 아니라 누를 수 없습니다.
-export function MyMatchCard({ match }: MyMatchCardProps) {
-  const ownPayment = match.myStatus === "PAYMENT_PENDING";
+/** D-day와 D-1은 진한 파랑, 그보다 먼 날은 연한 파랑 */
+function DdayBadge({ startsAt }: { startsAt: string }) {
+  const label = formatDday(startsAt);
+  const soon = label === "D-day" || label === "D-1";
+  return <Badge variant={soon ? "blue-inverse" : "blue"}>{label}</Badge>;
+}
+
+// 매치 현황·참여 대기의 매치 카드입니다. 공통 MatchCard에 내 매치의 배지를 붙입니다.
+// 배지: 모집중 2/4(모집중일 때), 인원 미달(내가 연 매치의 마감이 지났을 때), D-day.
+export function MyMatchCard({ match, to, footer, badges }: MyMatchCardProps) {
+  const underfilled = match.isHost && isUnderfilled(match);
+  const stateBadges = badges ?? (
+    <>
+      {underfilled ? (
+        <Badge variant="neutral">인원 미달</Badge>
+      ) : (
+        match.matchState === "RECRUITING" && (
+          <Badge variant="brand">모집중 {headcountLabel(match)}</Badge>
+        )
+      )}
+      <DdayBadge startsAt={match.startsAt} />
+    </>
+  );
+
+  const card = (
+    <MatchCard
+      dateLabel={formatMatchDateTime(match.startsAt)}
+      courtName={match.courtName}
+      details={[
+        matchFormatLabels[match.format],
+        formatNtrpRange(match.ntrpMin, match.ntrpMax),
+      ]}
+      priceLabel={
+        match.feePerPerson > 0 ? formatWon(match.feePerPerson) : undefined
+      }
+      badges={stateBadges}
+      to={to}
+    />
+  );
+
+  if (!footer) return card;
   return (
-    <article className="flex flex-col gap-small rounded-lg bg-neutral-default p-inset-large">
-      <div className="flex items-start justify-between gap-small">
-        <div className="flex flex-wrap gap-micro">
-          {/* 내 입금이 남아 정원이 찬 매치는 '입금 대기 중' 대신 내 상태(입금 대기)만 보여 줍니다. */}
-          {!(ownPayment && isAwaitingPayment(match)) && (
-            <Badge
-              variant={
-                match.matchState === "CONFIRMED"
-                  ? "blue"
-                  : isAwaitingPayment(match)
-                    ? "neutral"
-                    : "brand"
-              }
-            >
-              {matchStateLabel(match)}
-            </Badge>
-          )}
-          {match.isHost && <Badge variant="neutral">호스트</Badge>}
-          {match.matchType === "RANKING" && (
-            <Badge variant="neutral">랭킹 매치</Badge>
-          )}
-          {match.myStatus !== "CONFIRMED" && (
-            <Badge variant={ownPayment ? "brand" : "neutral"}>
-              {participantStatusLabels[match.myStatus]}
-            </Badge>
-          )}
-        </div>
-        <span className="typography-label-r-bold shrink-0 text-fg-accent-assistive">
-          {formatDday(match.startsAt)}
-        </span>
-      </div>
-      <p className="typography-label-l-bold m-0 truncate text-fg-neutral-default">
-        {formatTimeRange(match.startsAt, match.endsAt)} {match.courtName}
-      </p>
-      <p className="typography-label-r-medium m-0 flex items-center gap-small text-fg-neutral-secondary">
-        <span className="flex items-center gap-unit-4">
-          <img src={participantIcon} alt="" className="block size-4" />
-          <span
-            aria-label={
-              isAwaitingPayment(match)
-                ? `확정 ${match.confirmedCount}명, 입금 대기 ${match.activeCount - match.confirmedCount}명, 정원 ${match.capacity}명`
-                : `인원 ${match.activeCount}명, 정원 ${match.capacity}명`
-            }
-          >
-            {headcountLabel(match)}
-          </span>
-        </span>
-        <span
-          aria-hidden="true"
-          className="block h-3 w-px bg-stroke-neutral-default"
-        />
-        <span>{matchFormatLabels[match.format]}</span>
-      </p>
-    </article>
+    <div className="flex flex-col">
+      {card}
+      {footer}
+    </div>
   );
 }

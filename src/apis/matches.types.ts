@@ -92,7 +92,7 @@ export type MyMatch = MatchCard & {
   myStatus: ParticipantStatus;
   mySource: ParticipantSource;
   isHost: boolean;
-  /** 입금 기한 (입금 대기일 때) */
+  /** 입금 기한. 결제가 없어져 매치 현황 화면은 쓰지 않습니다(옛 행에만 남아 있음). */
   paymentDueAt: string | null;
   paidAt: string | null;
   /** 상태가 바뀐 시각. 끝난 신청은 이 시각부터 7일 동안만 목록에 나옵니다. */
