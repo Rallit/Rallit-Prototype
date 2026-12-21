@@ -66,6 +66,15 @@ type MyMatchRow = Omit<MatchCardRow, "id"> & {
   status_changed_at: string;
 };
 
+/** list_my_match_status 함수가 돌려주는 한 행입니다. 매치 카드 칼럼이 모두 있습니다. */
+type MyMatchStatusRow = Omit<MatchCardRow, "id"> & {
+  match_id: string;
+  my_status: ParticipantStatus;
+  my_source: ParticipantSource;
+  is_host: boolean;
+  status_changed_at: string;
+};
+
 function toCoordinate(value: number | string | null | undefined) {
   if (value === null || value === undefined) return null;
   const number = Number(value);
@@ -120,7 +129,29 @@ function toMyMatch(row: MyMatchRow): MyMatch {
   };
 }
 
+function toMyMatchStatus(row: MyMatchStatusRow): MyMatch {
+  return {
+    ...toMatchCard({ ...row, id: row.match_id }),
+    myStatus: row.my_status,
+    mySource: row.my_source,
+    isHost: row.is_host,
+    paymentDueAt: null,
+    paidAt: null,
+    statusChangedAt: row.status_changed_at,
+  };
+}
+
 let mockMine = mockMyMatches();
+
+/** Supabase가 없을 때 내가 연 매치 함수(matchManage.ts)가 목 매치를 바꿀 때 씁니다. */
+export function updateMockMyMatch(
+  matchId: string,
+  update: (match: MyMatch) => MyMatch,
+) {
+  mockMine = mockMine.map((match) =>
+    match.id === matchId ? update(match) : match,
+  );
+}
 
 /** 코트 목록 (경기 제안 시트의 코트 선택지) */
 export async function listCourts(): Promise<Court[]> {
@@ -209,7 +240,8 @@ export async function listMatchPlayers(
 
 /**
  * 매치 현황·참여 대기: 내 참가 기록. 시작 시각 순입니다.
- * 수락 대기·입금 대기·확정은 모두, 끝난 신청(거절됨·취소함·만료)은 7일 동안만 옵니다.
+ * 수락 대기·확정은 모두, 끝난 신청(거절됨·취소함·만료)은 7일 동안만 옵니다.
+ * 매치 현황 화면은 공통 기반 칼럼까지 주는 listMyMatchStatus를 씁니다.
  */
 export async function listMyMatches(): Promise<MyMatch[]> {
   if (!supabase) return mockMine;
@@ -229,7 +261,7 @@ export async function applyToMatch(matchId: string): Promise<void> {
   if (error) throw error;
 }
 
-/** 신청 취소 (수락 대기·입금 대기) */
+/** 신청 취소: 수락 대기, 또는 경기 시작 전의 참가 확정(신청·제안 수락) */
 export async function cancelMatchApplication(matchId: string): Promise<void> {
   if (!supabase) {
     mockMine = mockMine.map((match) =>
@@ -238,6 +270,18 @@ export async function cancelMatchApplication(matchId: string): Promise<void> {
             ...match,
             myStatus: "CANCELED",
             statusChangedAt: new Date().toISOString(),
+            confirmedCount:
+              match.myStatus === "CONFIRMED"
+                ? match.confirmedCount - 1
+                : match.confirmedCount,
+            activeCount:
+              match.myStatus === "CONFIRMED"
+                ? match.activeCount - 1
+                : match.activeCount,
+            matchState:
+              match.matchState === "CONFIRMED"
+                ? "RECRUITING"
+                : match.matchState,
           }
         : match,
     );
@@ -251,30 +295,28 @@ export async function cancelMatchApplication(matchId: string): Promise<void> {
 }
 
 /**
- * 입금하기 (체험용). 프로토타입에서는 결제(PG)를 붙이지 않고,
- * 결제가 끝난 것으로 보고 참가 상태를 확정으로 바꿉니다.
+ * 매치 현황·참여 대기: 내 참가 기록과 매치 카드. 시작 시각 순입니다.
+ * 수락 대기·확정은 모두(취소된 매치 포함), 끝난 신청(거절·취소·만료)은 7일 동안만 옵니다.
+ * 부를 때 DB가 답 없는 신청(24시간)을 만료로 정리합니다.
  */
-export async function payMatchFee(matchId: string): Promise<void> {
-  if (!supabase) {
-    mockMine = mockMine.map((match) =>
-      match.id === matchId
-        ? {
-            ...match,
-            myStatus: "CONFIRMED",
-            paidAt: new Date().toISOString(),
-            confirmedCount: match.confirmedCount + 1,
-            matchState:
-              match.confirmedCount + 1 >= match.capacity
-                ? "CONFIRMED"
-                : match.matchState,
-          }
-        : match,
-    );
-    return;
-  }
+export async function listMyMatchStatus(): Promise<MyMatch[]> {
+  if (!supabase) return mockMine;
 
-  const { error } = await supabase.rpc("pay_match_fee", {
+  const { data, error } = await supabase.rpc("list_my_match_status");
+  if (error) throw error;
+  return (data as MyMatchStatusRow[]).map(toMyMatchStatus);
+}
+
+/** 신청 현황·내가 연 매치: 매치 한 건의 내 기록. 내가 참가하지 않은 매치면 null */
+export async function getMyMatchStatus(
+  matchId: string,
+): Promise<MyMatch | null> {
+  if (!supabase) return mockMine.find((match) => match.id === matchId) ?? null;
+
+  const { data, error } = await supabase.rpc("list_my_match_status", {
     p_match_id: matchId,
   });
   if (error) throw error;
+  const [row] = data as MyMatchStatusRow[];
+  return row ? toMyMatchStatus(row) : null;
 }
