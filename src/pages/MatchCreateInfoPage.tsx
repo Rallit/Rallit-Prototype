@@ -77,8 +77,11 @@ function fromCreateStep(state: unknown) {
 }
 
 export default function MatchCreateInfoPage() {
+  const { authState } = useAuthContext();
+  const userId =
+    authState.status === "authenticated" ? authState.user.id : null;
   const [draft, setDraft] = useState<MatchCreateDraft | null>(() =>
-    loadDraft(),
+    loadDraft(userId),
   );
 
   if (!draft || !isCourtStepComplete(draft.court)) {

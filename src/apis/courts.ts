@@ -14,7 +14,7 @@ import type {
 // 코트 찾기(카카오 로컬 검색 대신 courts 테이블)를 읽고 씁니다.
 // Supabase가 연결되지 않았으면 목 데이터로 동작하고, 새로고침하면 등록한 코트가 사라집니다.
 
-/** courts 테이블과 코트 찾기 함수가 돌려주는 한 행입니다. */
+/** courts 테이블과 코트 검색 함수가 돌려주는 한 행입니다. */
 type CourtPlaceRow = {
   id: string;
   name: string;
@@ -88,17 +88,12 @@ export async function searchCourts(query: string): Promise<CourtPlace[]> {
   return (data as CourtPlaceRow[]).map(toCourtPlace);
 }
 
-/** 내 위치에서 가까운 순으로 코트 목록 */
+/**
+ * 내 위치에서 가까운 순으로 코트 목록.
+ * 내 위치는 서버로 보내지 않고, 코트 목록을 받아 브라우저에서 거리순으로 정렬합니다.
+ */
 export async function listNearbyCourts(point: GeoPoint): Promise<CourtPlace[]> {
-  if (!supabase) return sortByDistance(mockCourts, point);
-
-  const { data, error } = await supabase.rpc("list_nearby_courts", {
-    p_latitude: point.latitude,
-    p_longitude: point.longitude,
-    p_limit: 50,
-  });
-  if (error) throw error;
-  return (data as CourtPlaceRow[]).map(toCourtPlace);
+  return sortByDistance(await listCourtPlaces(), point);
 }
 
 /** 찾는 코트가 없을 때 코트 등록. 이름이 같은 코트가 있으면 그 코트를 돌려줍니다. */

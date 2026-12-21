@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import searchIcon from "../../assets/icons/search.svg";
-import { listNearbyCourts, registerCourt, searchCourts } from "@/apis/courts";
+import { registerCourt } from "@/apis/courts";
 import type { CourtPlace } from "@/apis/courts.types";
 import { recognizeReservation } from "@/apis/matchCreate";
 import type { ReservationScanFailure } from "@/apis/matchCreate.types";
@@ -9,10 +9,7 @@ import { AnalyzingDialog } from "@/components/match-create/AnalyzingDialog";
 import { BookingDateSheet } from "@/components/match-create/BookingDateSheet";
 import { BookingHourSheet } from "@/components/match-create/BookingHourSheet";
 import { ChoiceDialog } from "@/components/match-create/ChoiceDialog";
-import {
-  CourtSearchSheet,
-  type CourtSearchActions,
-} from "@/components/match-create/CourtSearchSheet";
+import { CourtSearchSheet } from "@/components/match-create/CourtSearchSheet";
 import { ErrorCaption } from "@/components/match-create/ErrorCaption";
 import { FormField } from "@/components/match-create/FormField";
 import { ReservationEvidence } from "@/components/match-create/ReservationEvidence";
@@ -24,15 +21,15 @@ import { SelectionChip } from "@/design-system/SelectionChip";
 import { TextInputField } from "@/design-system/TextInputField";
 import { SERVICE_HOME_PATH } from "@/features/auth/paths";
 import {
-  applyEntryMatchType,
-  createDraft,
   clearDraft,
   hasCourtInput,
   isCourtStepComplete,
+  isMatchTypeHandled,
   limitCourtNumber,
-  loadDraft,
+  MATCH_TYPE_HANDLED_STATE,
   MATCH_TYPE_QUERY,
   saveDraft,
+  startDraft,
   type CourtInputMode,
   type CourtStepDraft,
   type MatchCreateDraft,
@@ -43,6 +40,7 @@ import {
   checkSchedule,
   defaultEndHour,
   defaultStartHour,
+  earliestStartHour,
   endHourLabel,
   endHourRange,
   formatDotDate,
@@ -51,6 +49,8 @@ import {
   type ScheduleErrors,
 } from "@/features/match-create/schedule";
 import { MATCH_CREATE_INFO_PATH } from "@/features/match/paths";
+import { useAuthContext } from "@/hooks/useAuthContext";
+import { useCourtSearch } from "@/hooks/useCourtSearch";
 
 // HOME-03 매치 열기(코트 정보): 예약 내역 스캔 또는 직접 입력으로 코트, 코트 번호, 날짜, 이용 시간을 받습니다.
 // 입력값은 sessionStorage에 남겨 새로고침하거나 매치 정보 화면에서 돌아와도 그대로 둡니다.
@@ -59,12 +59,6 @@ import { MATCH_CREATE_INFO_PATH } from "@/features/match/paths";
 type OpenSheet = "court" | "date" | "start" | "end" | null;
 
 type Photo = { url: string; failure: ReservationScanFailure | null };
-
-const courtSearchActions: CourtSearchActions = {
-  search: searchCourts,
-  listNearby: listNearbyCourts,
-  register: registerCourt,
-};
 
 const errorSelectStyle = "[&>button]:border-stroke-system-error";
 const errorValueStyle =
@@ -81,19 +75,22 @@ function historyIndex() {
 
 export default function MatchCreatePage() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { authState } = useAuthContext();
+  const userId =
+    authState.status === "authenticated" ? authState.user.id : null;
+  const entryMatchType = searchParams.get(MATCH_TYPE_QUERY);
+  const matchTypeHandled = isMatchTypeHandled(location.state);
   const [draft, setDraft] = useState<MatchCreateDraft>(() =>
-    applyEntryMatchType(
-      loadDraft() ?? createDraft(),
-      searchParams.get(MATCH_TYPE_QUERY),
-    ),
+    startDraft(userId, entryMatchType, matchTypeHandled),
   );
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [scanning, setScanning] = useState(false);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [errors, setErrors] = useState<ScheduleErrors>({});
   const [leaveOpen, setLeaveOpen] = useState(false);
-  const [bookingRange] = useState(() => bookingDateRange());
+  const [bookingRange, setBookingRange] = useState(() => bookingDateRange());
   const scanIdRef = useRef(0);
   const photoUrlRef = useRef<string | null>(null);
 
@@ -106,23 +103,27 @@ export default function MatchCreatePage() {
   const startErrorId = `${ids}-start-error`;
 
   const court = draft.court;
+  const courtSearch = useCourtSearch(sheet === "court");
 
   useEffect(() => {
     saveDraft(draft);
   }, [draft]);
 
-  // 매치 유형 쿼리는 들어올 때 한 번만 씁니다. 주소에서 지워 두어야 매치 정보에서 돌아왔을 때
-  // 사용자가 바꾼 유형을 다시 덮어쓰지 않습니다.
+  // 매치 유형 쿼리(?matchType=RANKING)는 이 방문에서 한 번만 씁니다. 적용했다고 history state에 남겨 두어
+  // 매치 정보에서 돌아왔을 때 사용자가 바꾼 유형을 다시 덮어쓰지 않습니다.
   useEffect(() => {
-    if (!searchParams.has(MATCH_TYPE_QUERY)) return;
-    setSearchParams(
-      (params) => {
-        params.delete(MATCH_TYPE_QUERY);
-        return params;
-      },
-      { replace: true },
+    if (entryMatchType === null || matchTypeHandled) return;
+    void navigate(
+      { pathname: location.pathname, search: location.search },
+      { replace: true, state: MATCH_TYPE_HANDLED_STATE },
     );
-  }, [searchParams, setSearchParams]);
+  }, [
+    entryMatchType,
+    matchTypeHandled,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
 
   useEffect(
     () => () => {
@@ -172,12 +173,22 @@ export default function MatchCreatePage() {
         setErrors({});
       } else {
         failure = result.status;
-        updateCourt({ scanned: true });
       }
     } catch {
       if (scanIdRef.current !== scanId) return;
       failure = "UNREADABLE";
-      updateCourt({ scanned: true });
+    }
+    if (failure) {
+      // 인식하지 못한 캡처로 바꾸면 앞 캡처에서 읽은 값을 비우고 직접 입력하게 합니다(Figma 3463:34096).
+      updateCourt({
+        scanned: true,
+        court: null,
+        courtNumber: "",
+        date: null,
+        startHour: null,
+        endHour: null,
+      });
+      setErrors({});
     }
     setPhoto({ url, failure });
     setScanning(false);
@@ -191,6 +202,12 @@ export default function MatchCreatePage() {
 
   function selectCourt(selected: CourtPlace) {
     updateCourt({ court: selected });
+  }
+
+  function openDateSheet() {
+    // 자정을 넘겨 화면을 열어 두었어도 오늘부터 고르게 범위를 새로 계산합니다.
+    setBookingRange(bookingDateRange());
+    setSheet("date");
   }
 
   function selectDate(date: string) {
@@ -213,8 +230,12 @@ export default function MatchCreatePage() {
   }
 
   function goBack() {
-    if (hasCourtInput(court) || photo) setLeaveOpen(true);
-    else leave();
+    if (hasCourtInput(court) || photo) {
+      setLeaveOpen(true);
+      return;
+    }
+    clearDraft();
+    leave();
   }
 
   function discardAndLeave() {
@@ -240,7 +261,13 @@ export default function MatchCreatePage() {
     }
     if (found.start) {
       setErrors({ start: found.start });
-      updateCourt({ startHour: null });
+      // 끝 시각도 지났거나 남은 시작 시각보다 이르면 함께 비워, 시작 시각 휠에 고를 수 있는 시각이 남게 합니다.
+      const earliest = earliestStartHour(court.date);
+      const keepEnd =
+        court.endHour !== null && earliest !== null && court.endHour > earliest;
+      updateCourt(
+        keepEnd ? { startHour: null } : { startHour: null, endHour: null },
+      );
       return;
     }
     setErrors({});
@@ -354,7 +381,7 @@ export default function MatchCreatePage() {
                     aria-controls={dateSheetId}
                     aria-invalid={errors.date ? true : undefined}
                     aria-describedby={errors.date ? dateErrorId : undefined}
-                    onClick={() => setSheet("date")}
+                    onClick={openDateSheet}
                   />
                   {errors.date && (
                     <ErrorCaption id={dateErrorId} message={errors.date} />
@@ -418,7 +445,12 @@ export default function MatchCreatePage() {
       <CourtSearchSheet
         id={courtSheetId}
         open={sheet === "court"}
-        actions={courtSearchActions}
+        query={courtSearch.query}
+        onQueryChange={courtSearch.setQuery}
+        nearby={courtSearch.nearby}
+        onRetryNearby={courtSearch.retryNearby}
+        search={courtSearch.search}
+        onRegister={registerCourt}
         onSelect={selectCourt}
         onDismiss={() => setSheet(null)}
       />

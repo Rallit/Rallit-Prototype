@@ -7,6 +7,7 @@ import { seoulDateTimeIso } from "./schedule";
 
 // 매치 열기 두 화면(코트 정보, 매치 정보)의 입력값입니다.
 // 새로고침해도 남도록 sessionStorage에 두고, 매치를 열거나 [나가기]를 누르면 지웁니다.
+// 같은 탭에서 다른 계정으로 로그인하면 앞 사람의 입력값을 쓰지 않습니다.
 // 예약 캡처 사진은 저장하지 않습니다. 사진에서 읽은 값만 입력 칸에 남습니다.
 
 export type CourtInputMode = "SCAN" | "DIRECT";
@@ -44,6 +45,8 @@ export type InfoStepDraft = {
 };
 
 export type MatchCreateDraft = {
+  /** 입력한 사용자 id */
+  ownerId: string | null;
   /** 같은 매치를 두 번 열지 않도록 서버에 함께 보내는 요청 id */
   requestId: string;
   court: CourtStepDraft;
@@ -54,8 +57,9 @@ const STORAGE_KEY = "rallit:match-create-draft";
 
 const COURT_NOTE_MAX_LENGTH = 20;
 
-export function createDraft(): MatchCreateDraft {
+export function createDraft(ownerId: string | null): MatchCreateDraft {
   return {
+    ownerId,
     requestId: crypto.randomUUID(),
     court: {
       mode: null,
@@ -86,8 +90,20 @@ export function createDraft(): MatchCreateDraft {
  */
 export const MATCH_TYPE_QUERY = "matchType";
 
+/** 매치 유형 쿼리를 이미 적용한 방문인지 history state에 남기는 값 */
+export const MATCH_TYPE_HANDLED_STATE = { matchTypeHandled: true };
+
+export function isMatchTypeHandled(state: unknown) {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "matchTypeHandled" in state &&
+    state.matchTypeHandled === true
+  );
+}
+
 /** 쿼리가 RANKING이면 매치 정보의 랭킹 매치를 미리 고릅니다. 랠리는 랭킹 매치가 될 수 없어 형식을 비웁니다. */
-export function applyEntryMatchType(
+function applyEntryMatchType(
   draft: MatchCreateDraft,
   matchType: string | null,
 ): MatchCreateDraft {
@@ -100,22 +116,24 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** 저장해 둔 입력값. 없거나 읽을 수 없으면 null */
-export function loadDraft(): MatchCreateDraft | null {
+/** 저장해 둔 입력값. 없거나 읽을 수 없거나 다른 사용자의 것이면 null */
+export function loadDraft(ownerId: string | null): MatchCreateDraft | null {
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (
       !isObject(parsed) ||
+      parsed.ownerId !== ownerId ||
       typeof parsed.requestId !== "string" ||
       !isObject(parsed.court) ||
       !isObject(parsed.info)
     ) {
       return null;
     }
-    const empty = createDraft();
+    const empty = createDraft(ownerId);
     return {
+      ownerId,
       requestId: parsed.requestId,
       court: { ...empty.court, ...(parsed.court as Partial<CourtStepDraft>) },
       info: { ...empty.info, ...(parsed.info as Partial<InfoStepDraft>) },
@@ -123,6 +141,23 @@ export function loadDraft(): MatchCreateDraft | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * 코트 정보 화면에 들어올 때 쓸 입력값.
+ * 코트 정보를 하나도 적지 않은 입력값은 남길 것이 없어 새로 시작합니다(쿼리로 미리 고른 유형이 다음 방문에 남지 않게).
+ * 매치 유형 쿼리는 이 방문에서 아직 적용하지 않았거나, 새로 시작할 때 적용합니다.
+ * 매치 정보에서 돌아온 경우에는 이미 적용했으므로 사용자가 바꾼 유형을 덮어쓰지 않습니다.
+ */
+export function startDraft(
+  ownerId: string | null,
+  matchType: string | null,
+  matchTypeHandled: boolean,
+): MatchCreateDraft {
+  const saved = loadDraft(ownerId);
+  const kept = saved && hasCourtInput(saved.court) ? saved : null;
+  if (kept && matchTypeHandled) return kept;
+  return applyEntryMatchType(kept ?? createDraft(ownerId), matchType);
 }
 
 export function saveDraft(draft: MatchCreateDraft) {

@@ -87,7 +87,10 @@ export function AnalyzingDialog({ open }: AnalyzingDialogProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      onCancel={(event) => event.preventDefault()}
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       className="fixed inset-0 m-0 box-border h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden border-0 bg-transparent p-0 open:grid backdrop:bg-transparent"
     >
       <div aria-hidden="true" className="absolute inset-0 bg-layer-overlay" />

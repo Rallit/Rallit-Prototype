@@ -1,11 +1,7 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import courtPlaceholder from "../../../assets/images/court-placeholder.png";
 import locationIcon from "../../../assets/icons/location.svg";
-import type {
-  CourtPlace,
-  CourtRegistrationInput,
-  GeoPoint,
-} from "@/apis/courts.types";
+import type { CourtPlace, CourtRegistrationInput } from "@/apis/courts.types";
 import { NativeSelect } from "@/components/common/NativeSelect";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { ActionButton } from "@/design-system/ActionButton";
@@ -19,6 +15,8 @@ import {
   COURT_NAME_MIN_LENGTH,
   NEARBY_PAGE_SIZE,
   formatCourtAddress,
+  type CourtSearchResult,
+  type NearbyCourts,
 } from "@/features/match-create/court";
 import { SEOUL_DISTRICTS } from "@/features/player/options";
 import { errorMessage } from "@/features/player/format";
@@ -28,18 +26,20 @@ import { LocationGuideDialog } from "./LocationGuideDialog";
 // 코트 찾기 시트(HOME-03-06)입니다. 카카오 로컬 검색 대신 courts 테이블에서 찾습니다.
 // 처음에는 브라우저 위치 정보로 가까운 코트를 보여 주고, 위치 권한이 없으면 켜는 법을 안내합니다.
 // 찾는 코트가 없으면 이름과 지역을 적어 등록할 수 있습니다.
-// 데이터는 화면(page)이 넘겨준 함수로 읽고 씁니다.
+// 근처 코트와 검색 결과는 화면(page)이 useCourtSearch로 불러와 넘겨줍니다.
 
-export type CourtSearchActions = {
-  search: (query: string) => Promise<CourtPlace[]>;
-  listNearby: (point: GeoPoint) => Promise<CourtPlace[]>;
-  register: (input: CourtRegistrationInput) => Promise<CourtPlace>;
+type CourtSearchContentProps = {
+  query: string;
+  onQueryChange: (query: string) => void;
+  nearby: NearbyCourts;
+  onRetryNearby: () => void;
+  search: CourtSearchResult | null;
+  onRegister: (input: CourtRegistrationInput) => Promise<CourtPlace>;
 };
 
-type CourtSearchSheetProps = {
+type CourtSearchSheetProps = CourtSearchContentProps & {
   id: string;
   open: boolean;
-  actions: CourtSearchActions;
   onSelect: (court: CourtPlace) => void;
   onDismiss: () => void;
 };
@@ -47,9 +47,9 @@ type CourtSearchSheetProps = {
 export function CourtSearchSheet({
   id,
   open,
-  actions,
   onSelect,
   onDismiss,
+  ...content
 }: CourtSearchSheetProps) {
   return (
     <BottomSheet
@@ -62,7 +62,7 @@ export function CourtSearchSheet({
       {(dismiss) =>
         open && (
           <CourtSearchContent
-            actions={actions}
+            {...content}
             onSelect={(court) => dismiss(() => onSelect(court))}
           />
         )
@@ -71,95 +71,28 @@ export function CourtSearchSheet({
   );
 }
 
-type NearbyState =
-  | { status: "locating" }
-  | { status: "denied" }
-  | { status: "ready"; courts: CourtPlace[] }
-  | { status: "error"; message: string };
-
-type SearchState =
-  | { keyword: string; status: "ready"; courts: CourtPlace[] }
-  | { keyword: string; status: "error"; message: string };
-
 function CourtSearchContent({
-  actions,
+  query,
+  onQueryChange,
+  nearby,
+  onRetryNearby,
+  search,
+  onRegister,
   onSelect,
-}: {
-  actions: CourtSearchActions;
-  onSelect: (court: CourtPlace) => void;
-}) {
+}: CourtSearchContentProps & { onSelect: (court: CourtPlace) => void }) {
   const nearbyTitleId = useId();
-  const [query, setQuery] = useState("");
   const [registering, setRegistering] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
-  const [nearby, setNearby] = useState<NearbyState>(() =>
-    "geolocation" in navigator ? { status: "locating" } : { status: "denied" },
-  );
   const [visibleCount, setVisibleCount] = useState(NEARBY_PAGE_SIZE);
-  const [search, setSearch] = useState<SearchState | null>(null);
   const keyword = query.trim();
-  const { search: searchCourts, listNearby } = actions;
-
-  useEffect(() => {
-    if (!("geolocation" in navigator)) return;
-    let ignore = false;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        if (ignore) return;
-        listNearby({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        }).then(
-          (courts) => {
-            if (!ignore) setNearby({ status: "ready", courts });
-          },
-          (error: unknown) => {
-            if (!ignore) {
-              setNearby({ status: "error", message: errorMessage(error) });
-            }
-          },
-        );
-      },
-      () => {
-        if (!ignore) setNearby({ status: "denied" });
-      },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
-    );
-    return () => {
-      ignore = true;
-    };
-  }, [listNearby]);
-
-  useEffect(() => {
-    if (!keyword) return;
-    let ignore = false;
-    const timer = window.setTimeout(() => {
-      searchCourts(keyword).then(
-        (courts) => {
-          if (!ignore) setSearch({ keyword, status: "ready", courts });
-        },
-        (error: unknown) => {
-          if (!ignore) {
-            setSearch({
-              keyword,
-              status: "error",
-              message: errorMessage(error),
-            });
-          }
-        },
-      );
-    }, 250);
-    return () => {
-      ignore = true;
-      window.clearTimeout(timer);
-    };
-  }, [keyword, searchCourts]);
+  const nearbyNotice =
+    nearby.status === "denied" || nearby.status === "unavailable";
 
   if (registering) {
     return (
       <RegisterCourtForm
         initialName={keyword}
-        register={actions.register}
+        register={onRegister}
         onBack={() => setRegistering(false)}
         onRegistered={onSelect}
       />
@@ -171,7 +104,7 @@ function CourtSearchContent({
       <div className="shrink-0 px-inset-large">
         <SearchField
           value={query}
-          onValueChange={setQuery}
+          onValueChange={onQueryChange}
           placeholder="코트 이름"
           aria-label="코트 이름"
           enterKeyHint="search"
@@ -188,13 +121,11 @@ function CourtSearchContent({
         ) : (
           <section
             aria-labelledby={nearbyTitleId}
-            className={
-              nearby.status === "denied" ? undefined : "flex flex-col gap-small"
-            }
+            className={nearbyNotice ? undefined : "flex flex-col gap-small"}
           >
             <h3
               id={nearbyTitleId}
-              className={`typography-headline-bold m-0 px-inset-large text-fg-neutral-default ${nearby.status === "denied" ? "py-inset-medium" : "py-inset-micro"}`}
+              className={`typography-headline-bold m-0 px-inset-large text-fg-neutral-default ${nearbyNotice ? "py-inset-medium" : "py-inset-micro"}`}
             >
               근처에 있는 코트
             </h3>
@@ -215,6 +146,20 @@ function CourtSearchContent({
                   onClick={() => setGuideOpen(true)}
                 >
                   켜는 법 확인하기
+                </ActionButton>
+              </div>
+            )}
+            {nearby.status === "unavailable" && (
+              <div className="flex h-[320px] flex-col items-center justify-center gap-medium">
+                <p className="typography-body-regular m-0 text-fg-neutral-tertiary">
+                  현재 위치를 확인하지 못했어요.
+                </p>
+                <ActionButton
+                  variant="tertiary"
+                  size="S"
+                  onClick={onRetryNearby}
+                >
+                  다시 시도
                 </ActionButton>
               </div>
             )}
@@ -254,7 +199,7 @@ function SearchResults({
   onRegister,
 }: {
   keyword: string;
-  search: SearchState | null;
+  search: CourtSearchResult | null;
   onSelect: (court: CourtPlace) => void;
   onRegister: () => void;
 }) {
@@ -288,6 +233,12 @@ function SearchResults({
   return (
     <div aria-busy={stale}>
       <CourtList courts={search.courts} onSelect={onSelect} />
+      <div className="flex items-center justify-center gap-small py-inset-small">
+        <span className="typography-label-r-regular text-fg-neutral-tertiary">
+          찾는 코트가 없나요?
+        </span>
+        <TextButton label="직접 등록하기" onClick={onRegister} />
+      </div>
     </div>
   );
 }
@@ -351,7 +302,7 @@ function RegisterCourtForm({
   onRegistered,
 }: {
   initialName: string;
-  register: CourtSearchActions["register"];
+  register: (input: CourtRegistrationInput) => Promise<CourtPlace>;
   onBack: () => void;
   onRegistered: (court: CourtPlace) => void;
 }) {

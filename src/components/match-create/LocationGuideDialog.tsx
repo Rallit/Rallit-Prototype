@@ -127,7 +127,9 @@ export function LocationGuideDialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // React는 cancel 이벤트를 부모 컴포넌트로 올려 보내서, 막지 않으면 뒤의 시트까지 닫힙니다.
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       className="fixed inset-0 m-0 box-border h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden border-0 bg-transparent p-0 open:grid backdrop:bg-transparent"

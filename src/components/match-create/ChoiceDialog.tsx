@@ -40,7 +40,9 @@ export function ChoiceDialog({
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onCancel={(event) => {
+        // React는 cancel 이벤트를 부모 컴포넌트로 올려 보내므로 여기서 멈춥니다.
         event.preventDefault();
+        event.stopPropagation();
         onCancel();
       }}
       className="fixed inset-0 m-0 box-border h-dvh max-h-none w-full max-w-none place-items-center overflow-hidden border-0 bg-transparent p-0 open:grid backdrop:bg-transparent"
