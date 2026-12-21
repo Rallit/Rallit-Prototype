@@ -53,7 +53,7 @@ async function loadPlayer(targetUserId: string) {
 
 // MY-01-06 프로필(다른 사람이 볼 때, 3195:33798).
 // 소셜·나와 맞는 플레이어·랭킹·지난 매치의 함께한 사람에서 들어옵니다.
-// 사진은 저장하지 않으므로 항상 기본 사진입니다. 신고는 아직 받을 곳이 없어 안내만 띄웁니다.
+// 사진은 저장하지 않으므로 항상 기본 사진입니다. 신고를 받는 기능은 없어 베타 연락 창구를 안내합니다.
 // 성별·연령대는 Figma('여성, 20대')대로 다른 사용자에게도 보여 줍니다(README 개인정보 표).
 export default function PlayerProfilePage() {
   const navigate = useNavigate();
@@ -96,8 +96,7 @@ export default function PlayerProfilePage() {
                 className="-mr-2.5"
                 onClick={() =>
                   setToast({
-                    message: "신고 기능은 준비 중이에요",
-                    error: true,
+                    message: "신고할 내용은 베타 연락 창구로 알려 주세요",
                   })
                 }
               />

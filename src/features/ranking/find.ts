@@ -2,6 +2,7 @@ import type { MatchCard } from "@/apis/matches.types";
 import type { PlayerProfile, ProposalPlayer } from "@/apis/players.types";
 import type { PlayerRankingRow } from "@/apis/rankings.types";
 import { seoulDateKey } from "@/features/player/format";
+import { ineligibleReason } from "@/features/match-detail/eligibility";
 
 // 랭킹 매치 상대 찾기: 열린 랭킹 매치와 랭킹 매치 제안을 받는 플레이어를 거르고 줄 세웁니다.
 
@@ -61,6 +62,9 @@ export function filterOpenMatches(
       match.hostId !== me.userId &&
       !joinedMatchIds.has(match.id) &&
       match.activeCount < match.capacity &&
+      // 신청할 수 없는 매치(마감 지남, 성별·나이대·NTRP 조건)는 보여 주지 않습니다.
+      new Date(match.recruitClosesAt).getTime() > now.getTime() &&
+      ineligibleReason(match, me) === null &&
       (!filters.ntrp || overlapsNtrp(match, myNtrp)) &&
       (!filters.area ||
         me.activityDistricts.length === 0 ||

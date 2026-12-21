@@ -37,7 +37,8 @@ const CALENDAR_DAYS = 14;
 async function loadMatchStatus() {
   const [matches, resultTasks] = await Promise.all([
     listMyMatchStatus(),
-    listMyResultTasks(),
+    // 결과 할 일을 읽지 못해도 캘린더와 매치 목록은 보여 줍니다.
+    listMyResultTasks().catch(() => []),
   ]);
   return { matches, resultTasks };
 }

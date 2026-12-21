@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { cancelMatchApplication, listMyMatchStatus } from "@/apis/matches";
 import type { MyMatch } from "@/apis/matches.types";
 import { PageToast, type PageToastState } from "@/components/common/PageToast";
@@ -30,6 +30,7 @@ const TICK_MS = 30_000;
 // 참여 대기 전체보기(MCH-01-02): 수락 대기(남은 시간과 [신청 취소])와 만료된 신청(7일).
 export default function MatchWaitingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { authState } = useAuthContext();
   const userId = authState.status === "authenticated" ? authState.user.id : "";
   const [resource, reload] = useAsyncResource(
@@ -75,7 +76,11 @@ export default function MatchWaitingPage() {
         <Header
           variant="subpage"
           title="참여 대기"
-          onBack={() => void navigate(MATCH_STATUS_PATH)}
+          onBack={() =>
+            location.key === "default"
+              ? void navigate(MATCH_STATUS_PATH, { replace: true })
+              : void navigate(-1)
+          }
         />
       }
     >

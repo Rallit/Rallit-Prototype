@@ -32,7 +32,8 @@ export function filterHistory(
     case "host":
       return matches.filter((match) => match.isHost);
     default:
-      return matches;
+      // 전체는 마이 메인의 '지난 매치'와 같이 끝났거나 취소된 매치입니다. 아직 진행 중인 내가 연 매치는 '호스트'에서 봅니다.
+      return pastMatches(matches);
   }
 }
 

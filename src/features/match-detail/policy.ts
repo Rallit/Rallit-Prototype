@@ -2,13 +2,13 @@ import type { ApplyState } from "./eligibility";
 
 // 매치 상세와 참가 신청 시트에 보여 줄 취소 규정과 아래 버튼 글자입니다.
 // 결제가 없어서(호스트가 수락하면 바로 참가 확정) Figma의 환불 규정 대신 취소 규정을 보여 줍니다.
-// 기준은 DB의 cancel_match_application과 같습니다: 수락 대기 중인 신청만 취소할 수 있습니다.
+// 기준은 DB의 cancel_match_application과 같습니다: 수락 대기 중인 신청과 참가 확정 모두 경기 시작 전까지 취소할 수 있습니다.
 
 export const CANCEL_POLICY_TITLE = "취소 규정";
 
 export const CANCEL_POLICY_LINES = [
   "호스트 수락 전: 언제든 취소할 수 있어요",
-  "호스트 수락 후: 참가가 확정되고 취소할 수 없어요",
+  "호스트 수락 후: 참가가 확정되고, 경기 시작 전까지 취소할 수 있어요",
 ] as const;
 
 /** 가격 아래 안내. Figma의 "호스트 수락 후 입금 안내"를 결제 없는 흐름에 맞췄습니다. */

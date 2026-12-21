@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import meatballIcon from "../../assets/icons/meatball.svg";
 import { getMyMatchStatus } from "@/apis/matches";
 import type { CancelReason, MyMatch } from "@/apis/matches.types";
@@ -43,6 +43,7 @@ import {
   type UnderfilledChoice,
 } from "@/features/match-manage/underfilled";
 import { errorMessage } from "@/features/player/format";
+import { MATCH_STATUS_PATH } from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 
 type ManageData = { match: MyMatch | null; applicants: MatchApplicant[] };
@@ -72,6 +73,7 @@ function StateBadge({ match }: { match: MyMatch }) {
 // 인원 미달 후속 조치(MCH-02-06), 매치 취소(MCH-02-07)와 취소된 매치(MCH-02-08).
 export default function MatchManagePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { matchId = "" } = useParams();
   const [resource, reload] = useAsyncResource(matchId || null, () =>
     loadManage(matchId),
@@ -217,7 +219,11 @@ export default function MatchManagePage() {
           <Header
             variant="subpage"
             title="내가 연 매치"
-            onBack={() => void navigate(-1)}
+            onBack={() =>
+              location.key === "default"
+                ? void navigate(MATCH_STATUS_PATH, { replace: true })
+                : void navigate(-1)
+            }
             action={
               canCancel
                 ? {

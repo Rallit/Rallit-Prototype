@@ -122,6 +122,7 @@ export default function HomePage() {
   // 필터 저장은 한 번에 하나씩, 마지막에 고른 값이 마지막으로 저장되게 합니다.
   const pendingFilter = useRef<HomeFilter | null>(null);
   const savingFilter = useRef(false);
+  const favoritePending = useRef(new Set<string>());
 
   async function saveLatestFilter() {
     if (savingFilter.current) return;
@@ -145,6 +146,9 @@ export default function HomePage() {
   }
 
   async function toggleFavorite(district: string) {
+    // 같은 지역의 추가·삭제 요청이 겹치면 DB와 화면이 어긋나므로, 요청이 끝날 때까지 다시 누르지 못하게 합니다.
+    if (favoritePending.current.has(district)) return;
+    favoritePending.current.add(district);
     const before = favorites;
     const adding = !before.includes(district);
     setFavoritesEdit(toggleValue(before, district));
@@ -154,6 +158,8 @@ export default function HomePage() {
     } catch (error) {
       setFavoritesEdit(before);
       setToast({ message: errorMessage(error), error: true });
+    } finally {
+      favoritePending.current.delete(district);
     }
   }
 

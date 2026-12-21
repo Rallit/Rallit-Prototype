@@ -116,11 +116,14 @@ export default function ResultInputPage() {
   const [sheet, setSheet] = useState<SheetState>(null);
   const [toast, setToast] = useState<PageToastState>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 저장한 뒤 다시 불러오는 동안의 옛 데이터. 그사이 추가·기권 저장은 옛 version으로 막히므로 잠시 끕니다.
+  const [staleData, setStaleData] = useState<unknown>(null);
 
   const loaded = resource.status === "ready" ? resource.data : null;
   const data = loaded?.kind === "ready" ? loaded.data : null;
   const mode = data ? recordMode(data, now) : null;
   const editable = mode?.kind === "editable";
+  const refreshing = data !== null && staleData === data;
 
   // 자동 확정 시각이 지났는데 아직 확정 전이면 다시 불러옵니다. DB가 읽을 때 확정하고 포인트를 반영합니다.
   // 기기 시계가 빠르거나 확정이 늦으면 확정될 때까지 30초마다 다시 불러옵니다.
@@ -146,12 +149,14 @@ export default function ResultInputPage() {
         hasRpcErrorCode(error, RPC_ERROR.NOT_ALLOWED)
       ) {
         setNotice(errorMessage(error));
+        setStaleData(data);
         reload();
         return { close: true };
       }
       return { close: false, error: errorMessage(error) };
     }
     setToast({ message: success });
+    setStaleData(data);
     reload();
     return { close: true };
   }
@@ -225,6 +230,7 @@ export default function ResultInputPage() {
                   <TextButton
                     label="기권 또는 중단된 매치예요"
                     aria-haspopup="dialog"
+                    disabled={refreshing}
                     onClick={() => {
                       setNotice(null);
                       setSheet({ kind: "forfeit" });
@@ -300,6 +306,7 @@ export default function ResultInputPage() {
                       size="M"
                       fullWidth
                       aria-haspopup="dialog"
+                      disabled={refreshing}
                       onClick={() => {
                         setNotice(null);
                         setSheet({

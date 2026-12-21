@@ -30,6 +30,7 @@ import {
   MATCH_TYPE_QUERY,
   saveDraft,
   startDraft,
+  wasOpenedFrom,
   type CourtInputMode,
   type CourtStepDraft,
   type MatchCreateDraft,
@@ -85,6 +86,8 @@ export default function MatchCreatePage() {
   const [draft, setDraft] = useState<MatchCreateDraft>(() =>
     startDraft(userId, entryMatchType, matchTypeHandled),
   );
+  // 이 화면에서 매치를 이미 열고 뒤로 가기로 돌아온 경우에는 빈 입력 화면 대신 나갑니다.
+  const [openedHere] = useState(() => wasOpenedFrom(location.key));
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [scanning, setScanning] = useState(false);
   const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -108,6 +111,12 @@ export default function MatchCreatePage() {
   useEffect(() => {
     saveDraft(draft);
   }, [draft]);
+
+  useEffect(() => {
+    if (!openedHere) return;
+    if (historyIndex() > 0) void navigate(-1);
+    else void navigate(SERVICE_HOME_PATH, { replace: true });
+  }, [openedHere, navigate]);
 
   // 매치 유형 쿼리(?matchType=RANKING)는 이 방문에서 한 번만 씁니다. 적용했다고 history state에 남겨 두어
   // 매치 정보에서 돌아왔을 때 사용자가 바꾼 유형을 다시 덮어쓰지 않습니다.
@@ -271,7 +280,9 @@ export default function MatchCreatePage() {
       return;
     }
     setErrors({});
-    void navigate(MATCH_CREATE_INFO_PATH, { state: { fromCreate: true } });
+    void navigate(MATCH_CREATE_INFO_PATH, {
+      state: { fromCreate: true, createKey: location.key },
+    });
   }
 
   const showEvidence = court.mode === "SCAN";
@@ -279,6 +290,8 @@ export default function MatchCreatePage() {
     court.mode === "DIRECT" || (court.mode === "SCAN" && court.scanned);
   const canGoNext =
     !scanning && (isCourtStepComplete(court) || Boolean(errors.start));
+
+  if (openedHere) return null;
 
   return (
     <PageLayout

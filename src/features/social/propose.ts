@@ -1,4 +1,5 @@
 import type { MatchCard } from "@/apis/matches.types";
+import type { Gender } from "@/apis/onboarding.types";
 import {
   formatMatchDateTime,
   formatNtrpRange,
@@ -23,17 +24,37 @@ export type ProposalInputMethod = "SCAN" | "MANUAL";
 /** 제안 응답 기한(경기 시작 1시간 전)이 남아 있어야 제안할 수 있습니다. */
 const RESPOND_BEFORE_START_MS = 60 * 60 * 1000;
 
+/** 받는 사람이 매치의 성별 조건(동성만, 성별 모집 인원)에 맞는지. DB도 보낼 때와 수락할 때 같은 검사를 합니다. */
+function fitsGender(match: MatchCard, gender: Gender | null) {
+  if (match.sameGenderOnly && gender !== match.hostGender) return false;
+  if (match.recruitMale !== null || match.recruitFemale !== null) {
+    const quota =
+      gender === "MALE"
+        ? (match.recruitMale ?? 0)
+        : gender === "FEMALE"
+          ? (match.recruitFemale ?? 0)
+          : 0;
+    if (quota === 0) return false;
+  }
+  return true;
+}
+
 /**
  * '내가 연 매치에서 고르기'에 보여 줄 매치: 자리가 남았고, 모집 마감 전이고,
- * 시작까지 1시간보다 많이 남은 것.
+ * 시작까지 1시간보다 많이 남았고, 받는 사람이 성별 조건에 맞는 것.
  * 모집 중이고 내가 호스트인지는 목록을 불러올 때 이미 가렸습니다. 같은 검사를 DB 함수도 합니다.
  */
-export function proposableMatches(matches: MatchCard[], now = Date.now()) {
+export function proposableMatches(
+  matches: MatchCard[],
+  receiverGender: Gender | null,
+  now = Date.now(),
+) {
   return matches.filter(
     (match) =>
       match.activeCount < match.capacity &&
       new Date(match.recruitClosesAt).getTime() > now &&
-      new Date(match.startsAt).getTime() > now + RESPOND_BEFORE_START_MS,
+      new Date(match.startsAt).getTime() > now + RESPOND_BEFORE_START_MS &&
+      fitsGender(match, receiverGender),
   );
 }
 

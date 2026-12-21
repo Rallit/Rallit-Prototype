@@ -19,6 +19,7 @@ import {
   clearDraft,
   isCourtStepComplete,
   loadDraft,
+  markOpenedFrom,
   saveDraft,
   toOpenMatchInput,
   type InfoStepDraft,
@@ -65,6 +66,16 @@ function openFailureMessage(error: unknown) {
     return error.message;
   }
   return OPEN_FAILED_MESSAGE;
+}
+
+/** 코트 정보 화면의 기록 key. 매치를 연 뒤 그 화면으로 돌아오면 나가게 하려고 받습니다. */
+function createEntryKey(state: unknown) {
+  return typeof state === "object" &&
+    state !== null &&
+    "createKey" in state &&
+    typeof state.createKey === "string"
+    ? state.createKey
+    : null;
 }
 
 function fromCreateStep(state: unknown) {
@@ -177,6 +188,7 @@ function MatchInfoForm({ draft, onChange }: MatchInfoFormProps) {
     try {
       const matchId = await openMatch(input);
       clearDraft();
+      markOpenedFrom(createEntryKey(location.state));
       void navigate(matchOpenedPath(matchId), { replace: true });
     } catch (error) {
       setSubmitting(false);

@@ -11,12 +11,17 @@ import { ProgressSteps } from "@/components/match-status/ProgressSteps";
 import { RouteMapCard } from "@/components/match-status/RouteMapCard";
 import { StatusHeading } from "@/components/match-status/StatusHeading";
 import { SupportCard } from "@/components/match-status/SupportCard";
+import { ActionButton } from "@/design-system/ActionButton";
 import { Badge } from "@/design-system/Badge";
 import { Dialog } from "@/design-system/Dialog";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
 import { TextButton } from "@/design-system/TextButton";
-import { matchManagePath, matchStatusToast } from "@/features/match/paths";
+import {
+  matchManagePath,
+  matchStatusToast,
+  resultInputPath,
+} from "@/features/match/paths";
 import {
   canCancelParticipation,
   cancelApplicationCopy,
@@ -25,6 +30,7 @@ import {
   courtMapUrl,
   endedApplicationLabel,
   endedProgressCopy,
+  hostCanceledDescription,
   formatStepTime,
   progressView,
 } from "@/features/match/status";
@@ -91,7 +97,11 @@ export default function MatchProgressPage() {
         <Header
           variant="subpage"
           title="현황"
-          onBack={() => void navigate(-1)}
+          onBack={() =>
+            location.key === "default"
+              ? void navigate(MATCH_STATUS_PATH, { replace: true })
+              : void navigate(-1)
+          }
         />
       }
     >
@@ -152,6 +162,7 @@ function ProgressContent({
   onCancel,
   onContact,
 }: ProgressContentProps) {
+  const navigate = useNavigate();
   const view = progressView(match);
   const summary = (
     <div className="flex flex-col gap-medium">
@@ -173,7 +184,7 @@ function ProgressContent({
         <StatusHeading
           badge={<AlertBadge>취소된 매치</AlertBadge>}
           title="호스트가 매치를 취소했어요."
-          description="이 매치는 이제 마이페이지에서 확인할 수 있어요."
+          description={hostCanceledDescription(match)}
         />
         <CanceledByHostCard
           hostNickname={match.hostNickname}
@@ -217,6 +228,32 @@ function ProgressContent({
         />
         {summary}
         <SupportCard onContact={onContact} />
+      </>
+    );
+  }
+
+  if (view === "FINISHED") {
+    return (
+      <>
+        <StatusHeading
+          badge={<Badge variant="neutral">종료</Badge>}
+          title="매치가 끝났어요"
+          description={
+            match.matchType === "RALLY"
+              ? "함께 쳐서 즐거우셨길 바라요"
+              : "경기 결과를 기록하고 확인해 보세요"
+          }
+        />
+        <MatchSummaryBox match={match} />
+        {match.matchType !== "RALLY" && (
+          <ActionButton
+            size="M"
+            fullWidth
+            onClick={() => void navigate(resultInputPath(match.id))}
+          >
+            결과 기록하기
+          </ActionButton>
+        )}
       </>
     );
   }

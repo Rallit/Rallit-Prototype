@@ -176,6 +176,32 @@ export function clearDraft() {
   }
 }
 
+const OPENED_FROM_KEY = "rallit:match-create-opened-from";
+
+/**
+ * 매치를 연 코트 정보 화면의 기록(history 항목 key)을 남깁니다.
+ * 매치를 연 뒤 뒤로 가기로 그 화면에 돌아오면 빈 입력 화면 대신 나가게 합니다.
+ * 주소로 바로 들어온 화면(key가 "default")은 다음 방문과 구분할 수 없어 남기지 않습니다.
+ */
+export function markOpenedFrom(createEntryKey: string | null) {
+  if (!createEntryKey || createEntryKey === "default") return;
+  try {
+    window.sessionStorage.setItem(OPENED_FROM_KEY, createEntryKey);
+  } catch {
+    // 남길 수 없으면 돌아왔을 때 빈 입력 화면이 보입니다.
+  }
+}
+
+/** 이 코트 정보 화면 기록에서 이미 매치를 열었는지 */
+export function wasOpenedFrom(createEntryKey: string) {
+  if (createEntryKey === "default") return false;
+  try {
+    return window.sessionStorage.getItem(OPENED_FROM_KEY) === createEntryKey;
+  } catch {
+    return false;
+  }
+}
+
 /** 코트 정보에 입력한 것이 있는지(뒤로 가기를 누르면 나가기 확인 모달을 띄울지) */
 export function hasCourtInput(court: CourtStepDraft) {
   return (

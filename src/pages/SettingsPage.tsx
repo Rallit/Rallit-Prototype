@@ -208,8 +208,8 @@ export default function SettingsPage() {
         onClose={closeSheet}
       >
         <GuideItem title="베타 테스트 문의">
-          앱 안 문의 창구는 준비 중이에요. 불편한 점이나 궁금한 점은 베타 참여
-          안내를 받은 연락 창구로 알려 주세요.
+          불편한 점이나 궁금한 점은 베타 참여 안내를 받은 연락 창구로 알려
+          주세요. 운영진이 확인하고 답해 드려요.
         </GuideItem>
       </GuideSheet>
 
@@ -240,8 +240,8 @@ export default function SettingsPage() {
 
       <Dialog
         open={withdrawOpen}
-        title="회원 탈퇴는 준비 중이에요"
-        description="베타 기간에는 운영진에게 요청하면 계정과 기록을 지워 드려요."
+        title="회원 탈퇴는 운영진이 도와드려요"
+        description="베타 참여 안내를 받은 연락 창구로 요청하면 계정과 기록을 지워 드려요."
         confirmLabel="확인"
         cancelLabel="닫기"
         onConfirm={() => setWithdrawOpen(false)}

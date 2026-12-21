@@ -204,20 +204,28 @@ export function isUnderfilled(match: MatchCard, now = Date.now()) {
  * - HOST_CANCELED: 호스트가 매치를 취소함(MCH-04-05)
  * - ENDED: 거절·만료·내가 취소함
  */
-export type ProgressView = "WAITING" | "CONFIRMED" | "HOST_CANCELED" | "ENDED";
+export type ProgressView =
+  "WAITING" | "CONFIRMED" | "FINISHED" | "HOST_CANCELED" | "ENDED";
 
-export function progressView(match: MyMatch): ProgressView {
+export function progressView(match: MyMatch, now = Date.now()): ProgressView {
   if (isHostCanceledFor(match)) return "HOST_CANCELED";
   if (match.matchState === "CANCELED") return "ENDED";
   if (match.myStatus === "PENDING") return "WAITING";
   if (match.myStatus === "CONFIRMED" || match.myStatus === "PAYMENT_PENDING") {
-    return "CONFIRMED";
+    // 경기가 끝났으면 도착 안내 대신 결과 기록으로 안내합니다.
+    return new Date(match.endsAt).getTime() <= now ? "FINISHED" : "CONFIRMED";
   }
   return "ENDED";
 }
 
 /** 끝난 신청(거절·만료·내가 취소)의 신청 현황 제목과 안내 */
 export function endedProgressCopy(match: MyMatch) {
+  if (match.matchState === "CANCELED") {
+    return {
+      title: endedTitle(match),
+      description: "취소된 매치라 다시 신청할 수 없어요",
+    };
+  }
   if (match.myStatus === "REJECTED") {
     return {
       title: "호스트가 신청을 거절했어요",
@@ -234,6 +242,19 @@ export function endedProgressCopy(match: MyMatch) {
     title: "신청을 취소했어요",
     description: "모집 중이라면 다시 신청할 수 있어요",
   };
+}
+
+function endedTitle(match: MyMatch) {
+  if (match.myStatus === "REJECTED") return "호스트가 신청을 거절했어요";
+  if (match.myStatus === "EXPIRED") return "답변이 없어 신청이 만료됐어요";
+  return "신청을 취소했어요";
+}
+
+/** 호스트가 매치를 취소했을 때의 안내. 참가 확정이었으면 마이의 지난 매치에 남습니다. */
+export function hostCanceledDescription(match: MyMatch) {
+  return match.myStatus === "CONFIRMED" || match.myStatus === "PAYMENT_PENDING"
+    ? "이 매치는 이제 마이페이지에서 확인할 수 있어요."
+    : "다른 매치를 찾아 신청해 보세요.";
 }
 
 /** 참가 확정을 취소할 수 있는지(경기 시작 전) */

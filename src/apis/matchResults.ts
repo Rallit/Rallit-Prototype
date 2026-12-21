@@ -174,6 +174,24 @@ export async function getMatchGames(matchId: string): Promise<MatchGames> {
 }
 
 /**
+ * 결과 요약용 조회(지난 매치 상세). getMatchGames와 같은 값을 돌려주지만 결과 화면을 본 것으로 남기지 않아,
+ * 매치 현황의 결과 확인 할 일(CONFIRM)이 그대로 남습니다.
+ */
+export async function peekMatchGames(matchId: string): Promise<MatchGames> {
+  if (!supabase) {
+    const data = mockMatchGames(matchId);
+    if (!data) throw notFound();
+    return data;
+  }
+
+  const { data, error } = await supabase.rpc("peek_match_games", {
+    p_match_id: matchId,
+  });
+  if (error) throw error;
+  return toMatchGames(data as MatchGamesRow);
+}
+
+/**
  * 게임 추가. 새 게임 id를 돌려줍니다. expectedVersion은 화면에 보여 준 경기의 version입니다.
  * 그사이 다른 참가자가 게임이나 기권·노쇼를 바꿨으면 RL004, 확정됐으면 RL003,
  * 입력값이 맞지 않으면 RL006을 던집니다.

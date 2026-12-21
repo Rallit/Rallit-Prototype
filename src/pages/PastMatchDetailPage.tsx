@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import forwardIcon from "../../assets/icons/forward-tertiary.svg";
 import { listMatchPlayers } from "@/apis/matches";
-import { getMatchGames } from "@/apis/matchResults";
+import { peekMatchGames } from "@/apis/matchResults";
 import type { MatchGames } from "@/apis/matchResults.types";
 import type { MatchPlayer } from "@/apis/matches.types";
 import { getMyMatchPoints, getMyPastMatch } from "@/apis/my";
@@ -42,7 +42,7 @@ async function loadPastMatch(matchId: string, userId: string) {
     getMyPastMatch(matchId, userId),
     getMyMatchPoints(matchId, userId),
     // 결과를 읽지 못해도 나머지 정보는 보여 주고, 결과 칸에만 실패를 알립니다.
-    getMatchGames(matchId).then(
+    peekMatchGames(matchId).then(
       (data) => ({ data, failed: false }),
       () => ({ data: null, failed: true }),
     ),

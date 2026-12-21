@@ -187,7 +187,9 @@ function ProposeForm({
   const [days] = useState(() =>
     upcomingSeoulDays(PROPOSAL_DAYS, new Date(now)),
   );
-  const [candidates] = useState(() => proposableMatches(data.myMatches, now));
+  const [candidates] = useState(() =>
+    proposableMatches(data.myMatches, target.gender, now),
+  );
   // 내가 연 매치가 있으면 첫 매치를 골라 둔 채로 엽니다(PLY-02-02).
   const [draft, setDraft] = useState<ProposalDraft>(() => ({
     ...initialDraft({ date: days[1].id, isRanking: initialRanking }),

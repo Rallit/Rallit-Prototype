@@ -64,7 +64,8 @@ export function TopThreeCard({
                     {row.nickname}
                   </span>
                   <span className="typography-caption-r-bold absolute top-[101px] left-1/2 -translate-x-1/2 text-center text-fg-accent-default">
-                    +{row.points}P
+                    {row.points > 0 ? "+" : ""}
+                    {row.points}P
                   </span>
                 </>
               )}
