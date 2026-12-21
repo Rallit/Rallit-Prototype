@@ -1,11 +1,6 @@
 import { supabase } from "@/lib/supabase";
-import { mockPlayerRanking, mockRankingChange } from "@/mocks/rankings";
-import type {
-  PlayerRankingPeriod,
-  PlayerRankingRow,
-  PointOutcome,
-  RankingChange,
-} from "./rankings.types";
+import { mockPlayerRanking } from "@/mocks/rankings";
+import type { PlayerRankingPeriod, PlayerRankingRow } from "./rankings.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
 // 플레이어 탭 랭킹: DB의 랭킹 포인트로 순위를 계산합니다(get_ranking, get_ranking_change).
@@ -28,29 +23,6 @@ type PlayerRankingDbRow = {
   is_me: boolean;
   period_start: string;
   period_end: string;
-};
-
-/** get_ranking_change 함수가 돌려주는 한 행입니다. */
-type RankingChangeDbRow = {
-  match_id: string;
-  outcome: PointOutcome;
-  base_points: number;
-  upset_bonus: number;
-  points: number;
-  capped: boolean;
-  bonus_basis: "RANK" | "NTRP" | null;
-  opponent_rank_at_match: number | null;
-  opponent_ntrp_at_match: number | null;
-  opponent_nicknames: string[] | null;
-  my_games: number[] | null;
-  opponent_games: number[] | null;
-  period_start: string;
-  period_end: string;
-  points_before: number;
-  points_after: number;
-  rank_before: number | null;
-  rank_after: number | null;
-  matches_in_period: number;
 };
 
 /**
@@ -87,37 +59,4 @@ export async function getPlayerRanking(
     periodStart: row.period_start,
     periodEnd: row.period_end,
   }));
-}
-
-/** 랭킹 변화 화면: 한 경기로 받은 포인트와 그 주의 반영 전후 순위 */
-export async function getRankingChange(
-  matchId: string,
-): Promise<RankingChange> {
-  if (!supabase) return mockRankingChange(matchId);
-
-  const { data, error } = await supabase
-    .rpc("get_ranking_change", { p_match_id: matchId })
-    .single<RankingChangeDbRow>();
-  if (error) throw error;
-  return {
-    matchId: data.match_id,
-    outcome: data.outcome,
-    basePoints: data.base_points,
-    upsetBonus: data.upset_bonus,
-    points: data.points,
-    capped: data.capped,
-    bonusBasis: data.bonus_basis,
-    opponentRankAtMatch: data.opponent_rank_at_match,
-    opponentNtrpAtMatch: data.opponent_ntrp_at_match,
-    opponentNicknames: data.opponent_nicknames ?? [],
-    myGames: data.my_games,
-    opponentGames: data.opponent_games,
-    periodStart: data.period_start,
-    periodEnd: data.period_end,
-    pointsBefore: data.points_before,
-    pointsAfter: data.points_after,
-    rankBefore: data.rank_before,
-    rankAfter: data.rank_after,
-    matchesInPeriod: data.matches_in_period,
-  };
 }

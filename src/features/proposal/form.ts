@@ -37,10 +37,11 @@ export const FEE_MAX = 100_000;
 /** 날짜는 오늘부터 2주 안에서 고릅니다. */
 export const PROPOSAL_DAYS = 14;
 
-const STEP_MINUTES = 30;
+// 시작·종료 시각은 정각만 고릅니다(12-18 회의, 매치 열기와 같음).
+const STEP_MINUTES = 60;
 const FIRST_START = 6 * 60;
 const LAST_START = 22 * 60;
-const LAST_END = 23 * 60 + 30;
+const LAST_END = 23 * 60;
 const MAX_DURATION = 6 * 60;
 const DEFAULT_DURATION = 2 * 60;
 
@@ -61,10 +62,10 @@ function range(from: number, to: number) {
   return values;
 }
 
-/** 시작 시각 선택지 06:00 ~ 22:00 (30분 단위) */
+/** 시작 시각 선택지 06:00 ~ 22:00 (1시간 단위) */
 export const startTimeOptions = range(FIRST_START, LAST_START);
 
-/** 끝나는 시각 선택지: 시작 30분 뒤부터 최대 6시간 (23:30까지) */
+/** 끝나는 시각 선택지: 시작 1시간 뒤부터 최대 6시간 (23:00까지) */
 export function endTimeOptions(startTime: string) {
   const start = toMinutes(startTime);
   return range(start + STEP_MINUTES, Math.min(start + MAX_DURATION, LAST_END));
@@ -115,7 +116,7 @@ export function initialDraft(options: {
     endTime: "12:00",
     courtId: null,
     format: "SINGLES",
-    fee: "10000",
+    fee: "",
     message: "",
     isRanking: options.isRanking,
   };

@@ -1,74 +1,36 @@
-import closeIcon from "../../../assets/icons/close.svg";
+import { Link } from "react-router";
 import type { MatchProposal } from "@/apis/proposals.types";
-import { InfoLine } from "@/components/common/InfoLine";
-import { Badge } from "@/design-system/Badge";
-import { IconButton } from "@/design-system/IconButton";
-import { Profile } from "@/design-system/Profile";
+import { ApplicantListItem } from "@/design-system/ApplicantListItem";
 import {
-  formatMatchDateTime,
-  matchFormatLabels,
-  proposalStatusLabels,
-} from "@/features/player/format";
+  sentProposalDescription,
+  sentStatusBadges,
+} from "@/features/social/format";
 
 type SentProposalListProps = {
   proposals: MatchProposal[];
-  busyId: string | null;
-  onOpenProfile: (userId: string) => void;
-  onHide: (proposalId: string) => void;
+  profilePath: (userId: string) => string;
 };
 
-// 소셜 화면의 보낸 제안 목록입니다. 응답 대기가 아닌 제안은 X로 지울 수 있습니다.
+// 보낸 제안 목록(PLY-01-04)의 흰 카드입니다. 한 줄을 누르면 받는 사람의 프로필로 갑니다.
 export function SentProposalList({
   proposals,
-  busyId,
-  onOpenProfile,
-  onHide,
+  profilePath,
 }: SentProposalListProps) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-inset-large rounded-lg bg-neutral-default p-inset-large">
+    <ul className="m-0 flex list-none flex-col gap-medium rounded-lg bg-neutral-default px-inset-medium py-inset-large">
       {proposals.map((proposal) => (
-        <li key={proposal.id} className="flex items-center gap-medium">
-          <button
-            type="button"
-            onClick={() => onOpenProfile(proposal.counterpartId)}
-            aria-label={`${proposal.counterpartNickname} 프로필 보기`}
-            className="flex min-w-0 flex-1 cursor-pointer appearance-none items-center gap-medium border-0 bg-transparent p-0 text-start"
+        <li key={proposal.id}>
+          <Link
+            to={profilePath(proposal.counterpartId)}
+            aria-label={`${proposal.counterpartNickname} 프로필 보기, ${sentStatusBadges[proposal.status].label}`}
+            className="block no-underline"
           >
-            <Profile size="S" />
-            <span className="flex min-w-0 flex-col gap-unit-4">
-              <span className="typography-label-l-medium truncate text-fg-neutral-default">
-                {proposal.counterpartNickname}
-              </span>
-              <InfoLine
-                items={[
-                  formatMatchDateTime(proposal.startsAt),
-                  matchFormatLabels[proposal.format],
-                ]}
-              />
-            </span>
-          </button>
-          <span className="flex shrink-0 items-center gap-small">
-            <Badge
-              variant={
-                proposal.status === "PENDING"
-                  ? "blue"
-                  : proposal.status === "ACCEPTED"
-                    ? "brand"
-                    : "neutral"
-              }
-            >
-              {proposalStatusLabels[proposal.status]}
-            </Badge>
-            {proposal.status !== "PENDING" && (
-              <IconButton
-                icon={closeIcon}
-                size="small"
-                aria-label={`${proposal.counterpartNickname}님에게 보낸 제안 지우기`}
-                disabled={busyId === proposal.id}
-                onClick={() => onHide(proposal.id)}
-              />
-            )}
-          </span>
+            <ApplicantListItem
+              name={proposal.counterpartNickname}
+              description={sentProposalDescription(proposal)}
+              badge={sentStatusBadges[proposal.status]}
+            />
+          </Link>
         </li>
       ))}
     </ul>

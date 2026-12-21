@@ -1,226 +1,231 @@
 import { useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
-import {
-  getPlayerProfile,
-  getPlayerRecentMatches,
-  getPlayerStats,
-} from "@/apis/players";
+import { useNavigate, useParams } from "react-router";
+import reportIcon from "../../assets/icons/report.svg";
+import { listOpenMatches } from "@/apis/matches";
+import { getPlayerLastMatchAt } from "@/apis/my";
+import { getPlayerProfile, getPlayerStats } from "@/apis/players";
+import { MatchCard } from "@/components/common/MatchCard";
+import { PageToast, type PageToastState } from "@/components/common/PageToast";
 import { StatusMessage } from "@/components/common/StatusMessage";
-import { MonthRankingCard } from "@/components/player/MonthRankingCard";
-import { PlayerInfoSummary } from "@/components/player/PlayerInfoSummary";
-import { RecentMatchList } from "@/components/player/RecentMatchList";
-import { ReviewTagList } from "@/components/player/ReviewTagList";
+import { EmptyText } from "@/components/my/EmptyText";
+import { MyHeader } from "@/components/my/MyHeader";
+import { ProfileSummaryCard } from "@/components/my/ProfileSummaryCard";
+import { RankingSummaryCard } from "@/components/my/RankingSummaryCard";
+import { ReviewTagChips } from "@/components/my/ReviewTagChips";
+import { SectionTitle } from "@/components/my/SectionTitle";
+import { ActionButton } from "@/design-system/ActionButton";
 import { Badge } from "@/design-system/Badge";
-import { BottomCTA } from "@/design-system/BottomCTA";
-import { Header } from "@/design-system/Header";
+import { IconButton } from "@/design-system/IconButton";
 import { PageLayout } from "@/design-system/PageLayout";
-import { Profile } from "@/design-system/Profile";
 import { TextButton } from "@/design-system/TextButton";
 import {
-  firstWithRest,
-  formatCareer,
-  formatNtrp,
-  previousMonthLabel,
-  shortDistrict,
-  timeSlotLabels,
-} from "@/features/player/format";
+  careerNtrpLabel,
+  formatGenderAge,
+  lastMatchLabel,
+  lastMonthRankBadge,
+  matchCardDetails,
+  matchCardPrice,
+  openMatchBadgeLabel,
+  preferenceSentences,
+} from "@/features/my/format";
+import { matchDetailPath, matchManagePath } from "@/features/match/paths";
+import { formatMatchDateTime, reviewTagLabels } from "@/features/player/format";
 import { sortReviewTags } from "@/features/player/options";
-import { PLAYER_SOCIAL_PATH, proposeEntry } from "@/features/player/paths";
+import { PLAYER_SOCIAL_PATH, proposePath } from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
+import { useProposeReturn } from "@/hooks/useProposeReturn";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
+/** 받은 후기 태그를 처음에 몇 개 보여 줄지 (Figma 3개) */
 const VISIBLE_TAGS = 3;
+/** 호스팅 매치 카드 수 */
+const VISIBLE_HOSTED = 3;
 
-async function loadPlayer(targetUserId: string, myUserId: string) {
-  const [player, stats, recentMatches, me] = await Promise.all([
+async function loadPlayer(targetUserId: string) {
+  const [player, stats, lastMatchAt, hostedMatches] = await Promise.all([
     getPlayerProfile(targetUserId),
     getPlayerStats(targetUserId),
-    getPlayerRecentMatches(targetUserId, 3),
-    targetUserId === myUserId ? null : getPlayerProfile(myUserId),
+    getPlayerLastMatchAt(targetUserId),
+    listOpenMatches({ hostId: targetUserId }),
   ]);
-  return { player, stats, recentMatches, me };
+  return { player, stats, lastMatchAt, hostedMatches };
 }
 
-// 플레이어 프로필. 소셜·나와 맞는 플레이어·랭킹에서 들어옵니다.
+// MY-01-06 프로필(다른 사람이 볼 때, 3195:33798).
+// 소셜·나와 맞는 플레이어·랭킹·지난 매치의 함께한 사람에서 들어옵니다.
+// 사진은 저장하지 않으므로 항상 기본 사진입니다. 신고를 받는 기능은 없어 베타 연락 창구를 안내합니다.
+// 성별·연령대는 Figma('여성, 20대')대로 다른 사용자에게도 보여 줍니다(README 개인정보 표).
 export default function PlayerProfilePage() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { userId: targetUserId = "" } = useParams();
+  // 매치 제안을 보내면 이 프로필로 돌아와 토스트를 띄웁니다.
+  const { routeToast, goBack, proposeState } =
+    useProposeReturn(PLAYER_SOCIAL_PATH);
   const { authState } = useAuthContext();
   const myUserId =
     authState.status === "authenticated" ? authState.user.id : "";
   const [resource, reload] = useAsyncResource(
     targetUserId && myUserId ? `${targetUserId}:${myUserId}` : null,
-    () => loadPlayer(targetUserId, myUserId),
+    () => loadPlayer(targetUserId),
   );
   const [showAllTags, setShowAllTags] = useState(false);
+  const [toast, setToast] = useState<PageToastState>(routeToast);
 
   const data = resource.status === "ready" ? resource.data : null;
   const player = data?.player ?? null;
+  const stats = data?.stats ?? null;
   const isMe = targetUserId === myUserId;
   const canPropose = Boolean(player?.acceptsProposals) && !isMe;
-
-  function startProposal() {
-    const myProfileCompleted = data?.me?.profileCompleted ?? false;
-    const { to, state } = proposeEntry(myProfileCompleted, targetUserId);
-    void navigate(to, { state });
-  }
-
-  const header = (
-    <Header
-      variant="subpage"
-      title="플레이어"
-      tone="strong"
-      onBack={() =>
-        location.key === "default"
-          ? void navigate(PLAYER_SOCIAL_PATH)
-          : void navigate(-1)
-      }
-    />
-  );
+  const headToHeadTotal =
+    (stats?.myWinsAgainst ?? 0) + (stats?.myLossesAgainst ?? 0);
+  const tags = sortReviewTags(stats?.reviewTagCounts ?? {});
 
   return (
     <PageLayout
-      header={header}
-      footer={
-        data && player && !isMe ? (
-          <div className="py-inset-medium">
-            <BottomCTA
-              primaryAction={{
-                children: canPropose
-                  ? "경기 제안하기"
-                  : "지금은 제안을 받지 않아요",
-                disabled: !canPropose,
-                onClick: startProposal,
-              }}
-            />
-          </div>
-        ) : undefined
+      background="weak"
+      header={
+        <MyHeader
+          title="프로필"
+          leading="close"
+          onLeading={goBack}
+          trailing={
+            !isMe && (
+              <IconButton
+                aria-label="신고하기"
+                icon={reportIcon}
+                className="-mr-2.5"
+                onClick={() =>
+                  setToast({
+                    message: "신고할 내용은 베타 연락 창구로 알려 주세요",
+                  })
+                }
+              />
+            )
+          }
+        />
       }
     >
-      {resource.status === "loading" && <StatusMessage kind="loading" />}
-      {resource.status === "error" && (
-        <div className="py-inset-large">
+      <div className="flex flex-col gap-medium pt-medium pb-extra-large">
+        {resource.status === "loading" && <StatusMessage kind="loading" />}
+        {resource.status === "error" && (
           <StatusMessage
             kind="error"
             message={`프로필을 불러오지 못했어요. ${resource.message}`}
             onRetry={reload}
           />
-        </div>
-      )}
-      {data && !player && (
-        <div className="py-inset-large">
+        )}
+        {data && !player && (
           <StatusMessage kind="error" message="플레이어를 찾지 못했어요." />
-        </div>
-      )}
+        )}
 
-      {data && player && (
-        <div className="flex flex-col gap-extra-large pt-inset-large pb-inset-extra-large">
-          <section className="flex flex-col gap-large">
-            <div className="flex items-center gap-large">
-              <Profile size="M" alt={`${player.nickname} 프로필 사진`} />
-              <div className="flex min-w-0 flex-col gap-small">
-                <h2 className="typography-title-bold m-0 truncate text-fg-neutral-default">
-                  {player.nickname}
-                </h2>
-                <div className="flex flex-wrap gap-micro">
-                  {data.stats?.monthRank && (
-                    <Badge variant="blue">랭킹 {data.stats.monthRank}위</Badge>
-                  )}
-                  {player.acceptsProposals && (
-                    <Badge variant="brand">제안 받는 중</Badge>
-                  )}
-                  {data.stats?.lastMonthRank && (
-                    <Badge variant="neutral">
-                      {previousMonthLabel()} {data.stats.lastMonthRank}위
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            </div>
-            <PlayerInfoSummary
-              items={[
-                {
-                  label: "구력",
-                  value: formatCareer(player.tennisStartedOn),
-                },
-                { label: "NTRP", value: formatNtrp(player.ntrp) },
-                {
-                  label: "활동 지역",
-                  value: firstWithRest(
-                    player.activityDistricts.map(shortDistrict),
-                  ),
-                },
-                {
-                  label: "선호 시간",
-                  value: firstWithRest(
-                    player.preferredTimeSlots.map(
-                      (slot) => timeSlotLabels[slot],
-                    ),
-                  ),
-                },
-              ]}
+        {data && player && (
+          <>
+            <ProfileSummaryCard
+              nickname={player.nickname}
+              rankBadge={lastMonthRankBadge(stats?.lastMonthRank ?? null)}
+              careerLabel={careerNtrpLabel(player.tennisStartedOn, player.ntrp)}
+              genderAgeLabel={formatGenderAge(player.gender, player.ageGroup)}
+              lastMatchLabel={lastMatchLabel(data.lastMatchAt)}
+              {...preferenceSentences(player)}
+              action={
+                canPropose && (
+                  <ActionButton
+                    size="M"
+                    fullWidth
+                    onClick={() =>
+                      void navigate(proposePath(targetUserId), {
+                        state: proposeState,
+                      })
+                    }
+                  >
+                    매치 제안하기
+                  </ActionButton>
+                )
+              }
             />
-          </section>
 
-          <section className="flex flex-col gap-medium">
-            <h3 className="typography-headline-bold m-0 text-fg-neutral-default">
-              이번 달 랭킹
-            </h3>
-            {data.stats ? (
-              <MonthRankingCard stats={data.stats} isMe={isMe} />
-            ) : (
-              <StatusMessage kind="error" message="랭킹을 불러오지 못했어요." />
-            )}
-          </section>
+            <RankingSummaryCard
+              monthRank={stats?.monthRank ?? null}
+              monthPoints={stats?.monthPoints ?? 0}
+              monthRankChange={stats?.monthRankChange ?? null}
+              monthMatches={stats?.monthMatches ?? 0}
+              monthWins={stats?.monthWins ?? 0}
+              monthLosses={stats?.monthLosses ?? 0}
+              headToHead={
+                !isMe && headToHeadTotal > 0
+                  ? {
+                      wins: stats?.myWinsAgainst ?? 0,
+                      losses: stats?.myLossesAgainst ?? 0,
+                    }
+                  : null
+              }
+            />
 
-          <section className="flex flex-col gap-medium">
-            <h3 className="typography-headline-bold m-0 text-fg-neutral-default">
-              최근 경기
-            </h3>
-            <RecentMatchList matches={data.recentMatches} />
-          </section>
+            <section
+              aria-label="호스팅 매치"
+              className="flex flex-col gap-medium rounded-lg bg-neutral-default p-inset-large"
+            >
+              <SectionTitle title="호스팅 매치" />
+              {data.hostedMatches.length === 0 ? (
+                <EmptyText
+                  lines={["지금 모집 중인 매치가 없어요"]}
+                  className="h-20"
+                />
+              ) : (
+                <div className="flex flex-col gap-small">
+                  {data.hostedMatches.slice(0, VISIBLE_HOSTED).map((match) => (
+                    <MatchCard
+                      key={match.id}
+                      dateLabel={formatMatchDateTime(match.startsAt)}
+                      courtName={match.courtName}
+                      details={matchCardDetails(match)}
+                      priceLabel={matchCardPrice(match)}
+                      badges={<Badge>{openMatchBadgeLabel(match)}</Badge>}
+                      to={
+                        isMe
+                          ? matchManagePath(match.id)
+                          : matchDetailPath(match.id)
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
 
-          <ReviewSection
-            reviewCount={data.stats?.reviewCount ?? 0}
-            tags={sortReviewTags(data.stats?.reviewTagCounts ?? {})}
-            showAll={showAllTags}
-            onToggle={() => setShowAllTags((current) => !current)}
-          />
-        </div>
-      )}
-    </PageLayout>
-  );
-}
-
-function ReviewSection({
-  reviewCount,
-  tags,
-  showAll,
-  onToggle,
-}: {
-  reviewCount: number;
-  tags: ReturnType<typeof sortReviewTags>;
-  showAll: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <section className="flex flex-col gap-medium">
-      <div className="flex items-center justify-between">
-        <h3 className="typography-headline-bold m-0 text-fg-neutral-default">
-          함께 친 사람 후기 {reviewCount}
-        </h3>
-        {tags.length > VISIBLE_TAGS && (
-          <TextButton
-            label={showAll ? "접기" : "전체 보기"}
-            onClick={onToggle}
-          />
+            <section
+              aria-label="받은 후기"
+              className="flex flex-col gap-medium rounded-lg bg-neutral-default p-inset-large"
+            >
+              <div className="flex items-center justify-between gap-small">
+                <SectionTitle
+                  title="받은 후기"
+                  count={stats?.reviewCount ?? 0}
+                />
+                {tags.length > VISIBLE_TAGS && (
+                  <TextButton
+                    label={showAllTags ? "접기" : "전체 보기"}
+                    onClick={() => setShowAllTags((current) => !current)}
+                  />
+                )}
+              </div>
+              {tags.length === 0 ? (
+                <EmptyText
+                  lines={["아직 받은 후기가 없어요"]}
+                  className="h-20"
+                />
+              ) : (
+                <ReviewTagChips
+                  labels={(showAllTags
+                    ? tags
+                    : tags.slice(0, VISIBLE_TAGS)
+                  ).map(([tag]) => reviewTagLabels[tag])}
+                />
+              )}
+            </section>
+          </>
         )}
       </div>
-      <ReviewTagList
-        tags={showAll ? tags : tags.slice(0, VISIBLE_TAGS)}
-        showCounts={showAll}
-      />
-    </section>
+      <PageToast toast={toast} onDismiss={() => setToast(null)} bottom="page" />
+    </PageLayout>
   );
 }

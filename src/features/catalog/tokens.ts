@@ -279,3 +279,12 @@ export const radii: SizeToken[] = [
   { className: "rounded-xl", cssVar: "--radius-extra-large", px: 32 },
   { className: "rounded-pill", cssVar: "--radius-full", px: 99 },
 ];
+
+/** 오늘부터 days일 뒤의 날짜 "2026-12-21" (카탈로그 예시용) */
+export function dateAfter(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}

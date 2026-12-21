@@ -29,13 +29,13 @@ Rallit-FE와 같은 구조를 씁니다. 파일 위치와 이름은 `npm run lin
 
 | 위치                         | 둘 것                                                                        | 예                                                    |
 | ---------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `src/pages/XxxPage.tsx`      | 화면. 경로 하나에 파일 하나, `export default`                                | `LoginPage.tsx`, `ExampleMatchListPage.tsx`           |
+| `src/pages/XxxPage.tsx`      | 화면. 경로 하나에 파일 하나, `export default`                                | `LandingPage.tsx`, `MatchDetailPage.tsx`              |
 | `src/components/<도메인>/`   | 화면 조각. `PascalCase.tsx`, `export function`                               | `onboarding/SkillStep.tsx`, `auth/ProtectedRoute.tsx` |
 | `src/components/common/`     | 여러 도메인이 함께 쓰는 화면 조각                                            |                                                       |
 | `src/features/<도메인>/`     | 화면이 아닌 로직만 (`.ts`). 폼 상태, 계산, 날짜 형식, 경로 상수, 선택지 목록 | `onboarding/form.ts`, `auth/paths.ts`                 |
-| `src/apis/<도메인>.ts`       | 데이터를 읽고 쓰는 함수. Supabase는 여기서만 부릅니다                        | `exampleMatches.ts`                                   |
-| `src/apis/<도메인>.types.ts` | 화면에서 쓰는 데이터 타입 (camelCase)                                        | `exampleMatches.types.ts`                             |
-| `src/mocks/<도메인>.ts`      | Supabase가 없을 때 apis 함수가 돌려줄 목 데이터                              | `exampleMatches.ts`                                   |
+| `src/apis/<도메인>.ts`       | 데이터를 읽고 쓰는 함수. Supabase는 여기서만 부릅니다                        | `matches.ts`                                          |
+| `src/apis/<도메인>.types.ts` | 화면에서 쓰는 데이터 타입 (camelCase)                                        | `matches.types.ts`                                    |
+| `src/mocks/<도메인>.ts`      | Supabase가 없을 때 apis 함수가 돌려줄 목 데이터                              | `matches.ts`                                          |
 | `src/hooks/useXxx.ts`        | 여러 화면이 함께 쓰는 상태 로직                                              | `useAuth.ts`, `useOnboardingNickname.ts`              |
 | `src/contexts/`              | 앱 전체가 공유하는 상태 (`XxxContext.ts`, `XxxProvider.tsx`)                 | `AuthProvider.tsx`                                    |
 | `src/lib/`                   | Supabase 클라이언트와 환경변수                                               | `supabase.ts`                                         |
@@ -46,7 +46,7 @@ Rallit-FE와 같은 구조를 씁니다. 파일 위치와 이름은 `npm run lin
 | `assets/`                    | 아이콘과 이미지                                                              |                                                       |
 | `eslint-rules/`              | 폴더 규칙을 검사하는 린트 규칙                                               |                                                       |
 
-- 도메인 폴더 이름은 kebab-case로 씁니다. 예: `example-matches`, `match-request`
+- 도메인 폴더 이름은 kebab-case로 씁니다. 예: `match`, `match-request`
 - 같은 폴더 안의 파일은 `./`로, 다른 폴더의 파일은 `@/`로 가져옵니다. `../`는 `assets/`를 가져올 때만 씁니다.
 
 ### 가져오는 방향
@@ -69,12 +69,12 @@ Rallit-FE와 같은 구조를 씁니다. 파일 위치와 이름은 `npm run lin
 1. 데이터가 필요하면 `src/apis/<도메인>.types.ts`에 타입, `src/apis/<도메인>.ts`에 함수, `src/mocks/<도메인>.ts`에 목 데이터를 만듭니다.
 2. `src/pages/XxxPage.tsx`에 화면을 만들고 `export default`로 내보냅니다. 화면 틀은 `PageLayout`과 `Header`로 잡습니다.
 3. 화면이 길어지면 조각을 `src/components/<도메인>/`으로, 계산이나 폼 로직을 `src/features/<도메인>/`으로 나눕니다.
-4. `src/routes.tsx`에 `lazy(() => import("@/pages/XxxPage"))` 한 줄과 경로 한 줄을 추가합니다. `title`을 적으면 프로토타입 목록(`/`)에도 나옵니다.
-5. 로그인한 사용자만 볼 화면은 `routes.tsx`에서 `<ProtectedRoute>`로 감쌉니다.
+4. `src/routes.tsx`에 `lazy(() => import("@/pages/XxxPage"))` 한 줄과 경로 한 줄을 추가합니다. 경로 문자열은 `src/features/<도메인>/paths.ts`에 상수로 둡니다.
+5. 로그인과 온보딩을 마친 사용자만 볼 화면은 `routes.tsx`의 `serviceRoutes`에 넣습니다. 이 목록은 `<ProtectedRoute onboarding="completed">`로 감싸집니다.
 
 참고 예시:
 
-- 데이터 읽고 쓰기: `src/pages/ExampleMatchListPage.tsx`, `src/apis/exampleMatches.ts`
+- 데이터 읽고 쓰기: `src/pages/MatchWaitingPage.tsx`, `src/apis/matches.ts`
 - 로그인과 여러 단계 폼: `src/pages/OnboardingPage.tsx`, `src/components/onboarding/`
 
 ## 디자인 규칙
@@ -177,7 +177,7 @@ Rallit-FE와 같은 구조를 씁니다. 파일 위치와 이름은 `npm run lin
 
 - 실제 사용자 정보는 운영 DB에만 저장합니다. 목 데이터, 실험용 DB, 코드, 문서, 스크린샷에는 실제 개인정보(실명, 전화번호, 계좌번호, 얼굴 사진 등)를 넣지 않습니다. 시험할 때는 "김테스트", "010-0000-0000" 같은 가짜 값을 씁니다.
 - 지금 받는 정보는 로그인 정보(이메일, 닉네임)와 온보딩 정보(성별, 연령대, 테니스 시작 연월, NTRP)뿐입니다. 전화번호, 계좌번호, 사진처럼 새 개인정보를 받는 화면은 만들기 전에 사용자에게 먼저 확인합니다. 참여자에게 안내한 개인정보 안내문을 함께 고쳐야 하기 때문입니다.
-- 플레이어 탭은 활동 지역, 선호 시간대·경기 방식, 경기 제안 받기 여부를 새로 받고, 닉네임·NTRP·구력과 함께 경기 기록과 후기 태그를 로그인한 다른 사용자에게 공개 프로필로 보여 줍니다(관리자 결정, 자세한 목록은 README의 "개인정보"). 실사용자를 받기 전에 참여자 안내문에 이 내용을 더해야 합니다.
+- 플레이어 탭은 활동 지역, 선호 시간대·경기 방식, 경기 제안 받기 여부를 새로 받고, 닉네임·NTRP·구력·성별·연령대와 함께 경기 기록과 후기 태그를 로그인한 다른 사용자에게 공개 프로필로 보여 줍니다(관리자 결정, 자세한 목록은 README의 "개인정보"). 실사용자를 받기 전에 참여자 안내문에 이 내용을 더해야 합니다.
 - 개인정보가 들어가는 테이블은 본인 행만 보도록 RLS를 겁니다. "누구나 조회" 정책은 개인정보가 없는 테이블에만 씁니다.
 - 사용자 데이터를 내보내거나 지우는 작업은 사용자가 요청할 때만 합니다.
 

@@ -1,27 +1,26 @@
 import { supabase } from "@/lib/supabase";
 import {
-  mockMatchResult,
-  mockPointPreview,
+  mockAddGame,
+  mockDeleteGame,
+  mockMatchGames,
   mockResultTasks,
+  mockSetForfeits,
+  mockUpdateGame,
 } from "@/mocks/matchResults";
 import type { MatchFormat, MatchType } from "./matches.types";
 import type {
-  DisputeInput,
-  DisputeReason,
-  DisputeStatus,
-  MatchResultDetail,
-  NotPlayedReason,
-  PointPreview,
-  ResultStatus,
+  GameInput,
+  GameOutcome,
+  GamePlayer,
+  MatchGame,
+  MatchGames,
   ResultTask,
   ResultTaskKind,
-  ResultTeam,
-  SubmitResultInput,
 } from "./matchResults.types";
-import type { PointOutcome } from "./rankings.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
-// 확인 기한(48시간)이 지난 결과는 DB 함수가 읽을 때 자동 확인하고 포인트를 반영합니다(지연 처리).
+// 결과는 게임 목록입니다. 참가자 누구나 경기 후 72시간 동안 게임을 더하고 고칠 수 있고,
+// 72시간이 지나면 DB가 자동으로 확정해 랭킹 포인트를 반영합니다(10분마다, 그리고 읽을 때).
 // Supabase가 연결되지 않았으면 최소 목 데이터로 동작합니다.
 
 /** list_my_result_tasks 함수가 돌려주는 한 행입니다. */
@@ -43,94 +42,93 @@ type ResultTaskRow = {
   opponent_nicknames: string[] | null;
 };
 
-/** get_match_result 함수가 돌려주는 한 행입니다. */
-type MatchResultRow = {
-  result_id: string;
+type MatchGameRow = {
+  id: string | null;
+  winner_ids: string[];
+  loser_ids: string[];
+  winner_nicknames: (string | null)[];
+  loser_nicknames: (string | null)[];
+  winner_score: number | null;
+  loser_score: number | null;
+  updated_by: string | null;
+  updated_by_nickname: string | null;
+  updated_at: string;
+  created_at: string;
+};
+
+/** get_match_games 함수가 돌려주는 JSON입니다. */
+type MatchGamesRow = {
   match_id: string;
-  submitted_by: string;
-  team_a: string[];
-  team_a_nicknames: string[];
-  team_b: string[];
-  team_b_nicknames: string[];
-  team_a_games: number[];
-  team_b_games: number[];
-  winner_team: ResultTeam;
-  is_retired: boolean;
-  status: ResultStatus;
-  submitted_at: string;
-  confirm_by: string;
+  match_type: MatchType;
+  format: MatchFormat;
+  status: "OPEN" | "CANCELED";
+  starts_at: string;
+  ends_at: string;
+  court_name: string | null;
+  deadline: string;
   confirmed_at: string | null;
-  auto_confirmed: boolean;
-  my_team: ResultTeam | null;
-  dispute_id: string | null;
-  dispute_reason: DisputeReason | null;
-  dispute_not_played_reason: NotPlayedReason | null;
-  dispute_detail: string | null;
-  dispute_team_a_games: number[] | null;
-  dispute_team_b_games: number[] | null;
-  dispute_winner_team: ResultTeam | null;
-  dispute_status: DisputeStatus | null;
-  dispute_respond_by: string | null;
-  dispute_raised_by: string | null;
-  dispute_created_at: string | null;
+  legacy: boolean;
+  is_participant: boolean;
+  forfeit_ids: string[];
+  players: { user_id: string; nickname: string }[];
+  games: MatchGameRow[];
+  my_points: { outcome: GameOutcome; points: number } | null;
+  version: number;
 };
 
-type PointPreviewRow = {
-  outcome: PointOutcome;
-  base_points: number;
-  upset_bonus: number;
-  points: number;
-  capped: boolean;
-  bonus_basis: "RANK" | "NTRP" | null;
-  my_rank: number | null;
-  opponent_rank: number | null;
-  my_ntrp: number | null;
-  opponent_ntrp: number | null;
-};
+function toPlayers(ids: string[], nicknames: (string | null)[]): GamePlayer[] {
+  return ids.map((userId, index) => ({
+    userId,
+    nickname: nicknames[index] ?? "알 수 없는 플레이어",
+  }));
+}
 
-function toMatchResult(row: MatchResultRow): MatchResultDetail {
+function toMatchGame(row: MatchGameRow): MatchGame {
   return {
-    resultId: row.result_id,
-    matchId: row.match_id,
-    submittedBy: row.submitted_by,
-    teamA: row.team_a,
-    teamANicknames: row.team_a_nicknames,
-    teamB: row.team_b,
-    teamBNicknames: row.team_b_nicknames,
-    teamAGames: row.team_a_games,
-    teamBGames: row.team_b_games,
-    winnerTeam: row.winner_team,
-    isRetired: row.is_retired,
-    status: row.status,
-    submittedAt: row.submitted_at,
-    confirmBy: row.confirm_by,
-    confirmedAt: row.confirmed_at,
-    autoConfirmed: row.auto_confirmed,
-    myTeam: row.my_team,
-    dispute:
-      row.dispute_id &&
-      row.dispute_reason &&
-      row.dispute_status &&
-      row.dispute_raised_by &&
-      row.dispute_created_at
-        ? {
-            id: row.dispute_id,
-            reason: row.dispute_reason,
-            notPlayedReason: row.dispute_not_played_reason,
-            detail: row.dispute_detail,
-            teamAGames: row.dispute_team_a_games,
-            teamBGames: row.dispute_team_b_games,
-            winnerTeam: row.dispute_winner_team,
-            status: row.dispute_status,
-            respondBy: row.dispute_respond_by,
-            raisedBy: row.dispute_raised_by,
-            createdAt: row.dispute_created_at,
-          }
-        : null,
+    id: row.id,
+    winners: toPlayers(row.winner_ids, row.winner_nicknames),
+    losers: toPlayers(row.loser_ids, row.loser_nicknames),
+    winnerScore: row.winner_score,
+    loserScore: row.loser_score,
+    updatedByNickname: row.updated_by_nickname,
+    updatedAt: row.updated_at,
   };
 }
 
-/** 내가 할 결과 일(결과 입력, 결과 확인, 결과 수정 요청 응답). 기한이 이른 순입니다. */
+function toMatchGames(row: MatchGamesRow): MatchGames {
+  return {
+    matchId: row.match_id,
+    matchType: row.match_type,
+    format: row.format,
+    status: row.status,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    courtName: row.court_name ?? "",
+    deadline: row.deadline,
+    confirmedAt: row.confirmed_at,
+    legacy: row.legacy,
+    isParticipant: row.is_participant,
+    forfeitIds: row.forfeit_ids,
+    players: row.players.map((player) => ({
+      userId: player.user_id,
+      nickname: player.nickname,
+    })),
+    games: row.games.map(toMatchGame),
+    myPoints: row.my_points,
+    version: row.version,
+  };
+}
+
+function notFound() {
+  return { code: "RL004", message: "매치를 찾지 못했어요." };
+}
+
+/**
+ * 결과를 기록하거나 확인할 경기(경기가 끝나고 72시간 안, 확정 전). 기한이 이른 순입니다.
+ * 홈 배너와 매치 현황이 씁니다. deadline은 자동 확정 시각입니다.
+ * - INPUT: 아직 아무도 게임을 기록하지 않음
+ * - CONFIRM: 다른 참가자가 기록·수정했고 내가 결과 화면(getMatchGames)을 아직 보지 않음
+ */
 export async function listMyResultTasks(): Promise<ResultTask[]> {
   if (!supabase) return mockResultTasks();
 
@@ -156,112 +154,126 @@ export async function listMyResultTasks(): Promise<ResultTask[]> {
 }
 
 /**
- * 경기 결과와 이의 내용. 결과가 아직 없으면 null입니다.
- * 경기 참가자는 모든 상태를, 다른 사용자는 확정된 결과만 받습니다.
+ * 결과 기록 화면의 경기와 게임 목록.
+ * 경기 참가자는 언제나, 다른 사용자는 확정된 결과만 볼 수 있습니다(아니면 RL005).
+ * 확정 시각이 지났으면 읽을 때 확정하고 포인트를 반영합니다.
+ * 참가자가 읽으면 본 시각을 남겨 결과 확인 할 일(CONFIRM)이 사라집니다.
  */
-export async function getMatchResult(
+export async function getMatchGames(matchId: string): Promise<MatchGames> {
+  if (!supabase) {
+    const data = mockMatchGames(matchId);
+    if (!data) throw notFound();
+    return data;
+  }
+
+  const { data, error } = await supabase.rpc("get_match_games", {
+    p_match_id: matchId,
+  });
+  if (error) throw error;
+  return toMatchGames(data as MatchGamesRow);
+}
+
+/**
+ * 결과 요약용 조회(지난 매치 상세). getMatchGames와 같은 값을 돌려주지만 결과 화면을 본 것으로 남기지 않아,
+ * 매치 현황의 결과 확인 할 일(CONFIRM)이 그대로 남습니다.
+ */
+export async function peekMatchGames(matchId: string): Promise<MatchGames> {
+  if (!supabase) {
+    const data = mockMatchGames(matchId);
+    if (!data) throw notFound();
+    return data;
+  }
+
+  const { data, error } = await supabase.rpc("peek_match_games", {
+    p_match_id: matchId,
+  });
+  if (error) throw error;
+  return toMatchGames(data as MatchGamesRow);
+}
+
+/**
+ * 게임 추가. 새 게임 id를 돌려줍니다. expectedVersion은 화면에 보여 준 경기의 version입니다.
+ * 그사이 다른 참가자가 게임이나 기권·노쇼를 바꿨으면 RL004, 확정됐으면 RL003,
+ * 입력값이 맞지 않으면 RL006을 던집니다.
+ */
+export async function addMatchGame(
   matchId: string,
-): Promise<MatchResultDetail | null> {
-  if (!supabase) return mockMatchResult(matchId);
+  expectedVersion: number,
+  input: GameInput,
+): Promise<string> {
+  if (!supabase) return mockAddGame(matchId, expectedVersion, input);
 
-  const { data, error } = await supabase
-    .rpc("get_match_result", { p_match_id: matchId })
-    .maybeSingle<MatchResultRow>();
+  const { data, error } = await supabase.rpc("add_match_game", {
+    p_match_id: matchId,
+    p_expected_version: expectedVersion,
+    p_winner_ids: input.winnerIds,
+    p_loser_ids: input.loserIds,
+    p_winner_score: input.winnerScore,
+    p_loser_score: input.loserScore,
+  });
   if (error) throw error;
-  return data ? toMatchResult(data) : null;
+  return data as string;
 }
 
 /**
- * 결과 입력 (랭킹 매치, 경기 후 3일 안). 상대 팀에게 확인 요청이 갑니다.
- * 다른 참가자가 먼저 입력했으면 RPC_ERROR.RESULT_ALREADY_SUBMITTED(RL008)를 던집니다.
+ * 게임 수정. expectedUpdatedAt은 화면에 보여 준 게임의 updatedAt입니다.
+ * 그사이 다른 참가자가 고치거나 지웠으면 RL004를 던집니다. 새 updatedAt을 돌려줍니다.
  */
-export async function submitMatchResult(
-  input: SubmitResultInput,
-): Promise<void> {
-  if (!supabase) return;
+export async function updateMatchGame(
+  gameId: string,
+  expectedUpdatedAt: string,
+  input: GameInput,
+): Promise<string> {
+  if (!supabase) return mockUpdateGame(gameId, expectedUpdatedAt, input);
 
-  const { error } = await supabase.rpc("submit_match_result", {
-    p_match_id: input.matchId,
-    p_team_a_games: input.myTeamGames,
-    p_team_b_games: input.opponentGames,
-    p_is_retired: input.isRetired ?? false,
-    p_retired_my_team_won: input.retiredMyTeamWon ?? null,
-    p_partner_id: input.partnerId ?? null,
+  const { data, error } = await supabase.rpc("update_match_game", {
+    p_game_id: gameId,
+    p_expected_updated_at: expectedUpdatedAt,
+    p_winner_ids: input.winnerIds,
+    p_loser_ids: input.loserIds,
+    p_winner_score: input.winnerScore,
+    p_loser_score: input.loserScore,
   });
   if (error) throw error;
+  return data as string;
 }
 
-/** 결과 확인. 확정되고 랭킹에 반영됩니다. */
-export async function confirmMatchResult(resultId: string): Promise<void> {
-  if (!supabase) return;
+/** 게임 삭제. 수정과 같은 방식으로 다른 참가자가 먼저 고쳤는지 확인합니다. */
+export async function deleteMatchGame(
+  gameId: string,
+  expectedUpdatedAt: string,
+): Promise<void> {
+  if (!supabase) {
+    mockDeleteGame(gameId, expectedUpdatedAt);
+    return;
+  }
 
-  const { error } = await supabase.rpc("confirm_match_result", {
-    p_result_id: resultId,
+  const { error } = await supabase.rpc("delete_match_game", {
+    p_game_id: gameId,
+    p_expected_updated_at: expectedUpdatedAt,
   });
   if (error) throw error;
 }
 
 /**
- * 이의 제기. 랭킹 반영이 멈춥니다.
- * 스코어가 달라요·승패가 반대예요는 입력한 사람에게 수정 요청이 가고,
- * 경기를 하지 않았어요·기타는 바로 운영진 확인으로 넘어갑니다.
+ * 기권하거나 오지 않은 플레이어를 정합니다(랭킹 매치만). 빈 목록이면 모두 지웁니다.
+ * 고른 플레이어는 확정될 때 랭킹 포인트 3점이 빠집니다.
+ * 추가와 같은 방식으로 다른 참가자가 먼저 바꿨는지 확인합니다(RL004).
  */
-export async function disputeMatchResult(input: DisputeInput): Promise<void> {
-  if (!supabase) return;
-
-  const { error } = await supabase.rpc("dispute_match_result", {
-    p_result_id: input.resultId,
-    p_reason: input.reason,
-    p_not_played_reason: input.notPlayedReason ?? null,
-    p_detail: input.detail ?? null,
-    p_team_a_games: input.submitterTeamGames ?? null,
-    p_team_b_games: input.myTeamGames ?? null,
-  });
-  if (error) throw error;
-}
-
-/** 결과 수정 요청에 응답. 동의하면 바로 반영되고, 동의하지 않으면 운영진 확인으로 넘어갑니다. */
-export async function respondToCorrection(
-  disputeId: string,
-  agree: boolean,
+export async function setMatchForfeits(
+  matchId: string,
+  expectedVersion: number,
+  forfeitIds: string[],
 ): Promise<void> {
-  if (!supabase) return;
+  if (!supabase) {
+    mockSetForfeits(matchId, expectedVersion, forfeitIds);
+    return;
+  }
 
-  const { error } = await supabase.rpc("respond_to_result_correction", {
-    p_dispute_id: disputeId,
-    p_agree: agree,
+  const { error } = await supabase.rpc("set_match_forfeits", {
+    p_match_id: matchId,
+    p_expected_version: expectedVersion,
+    p_forfeit_ids: forfeitIds,
   });
   if (error) throw error;
-}
-
-/** "확인되면 +4P 받아요" 미리보기. 저장하지 않습니다. 복식은 partnerId가 필요합니다. */
-export async function previewResultPoints(input: {
-  matchId: string;
-  myTeamWon: boolean;
-  isRetired?: boolean;
-  partnerId?: string;
-}): Promise<PointPreview> {
-  if (!supabase) return mockPointPreview(input.myTeamWon);
-
-  const { data, error } = await supabase
-    .rpc("preview_result_points", {
-      p_match_id: input.matchId,
-      p_my_team_won: input.myTeamWon,
-      p_is_retired: input.isRetired ?? false,
-      p_partner_id: input.partnerId ?? null,
-    })
-    .single<PointPreviewRow>();
-  if (error) throw error;
-  return {
-    outcome: data.outcome,
-    basePoints: data.base_points,
-    upsetBonus: data.upset_bonus,
-    points: data.points,
-    capped: data.capped,
-    bonusBasis: data.bonus_basis,
-    myRank: data.my_rank,
-    opponentRank: data.opponent_rank,
-    myNtrp: data.my_ntrp,
-    opponentNtrp: data.opponent_ntrp,
-  };
 }

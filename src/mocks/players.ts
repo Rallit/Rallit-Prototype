@@ -1,6 +1,5 @@
 import type {
   PlayerProfile,
-  PlayerRecentMatch,
   PlayerStats,
   ProposalPlayer,
   RecentPartner,
@@ -29,6 +28,9 @@ export const mockPlayerProfiles: PlayerProfile[] = [
     preferredFormats: [],
     acceptsProposals: false,
     profileCompleted: false,
+    gender: "MALE",
+    ageGroup: "THIRTIES",
+    sameGenderOnly: false,
   },
   {
     userId: "mock-player-1",
@@ -37,10 +39,13 @@ export const mockPlayerProfiles: PlayerProfile[] = [
     tennisStartedOn: "2022-05",
     onboardingCompleted: true,
     activityDistricts: ["마포구"],
-    preferredTimeSlots: ["WEEKDAY_EVENING"],
+    preferredTimeSlots: ["WEEKDAY_AFTERNOON"],
     preferredFormats: ["SINGLES"],
     acceptsProposals: true,
     profileCompleted: true,
+    gender: "MALE",
+    ageGroup: "TWENTIES",
+    sameGenderOnly: false,
   },
   {
     userId: "mock-player-2",
@@ -53,6 +58,9 @@ export const mockPlayerProfiles: PlayerProfile[] = [
     preferredFormats: ["SINGLES", "RALLY"],
     acceptsProposals: true,
     profileCompleted: true,
+    gender: "FEMALE",
+    ageGroup: "THIRTIES",
+    sameGenderOnly: false,
   },
   {
     userId: "mock-player-3",
@@ -61,10 +69,13 @@ export const mockPlayerProfiles: PlayerProfile[] = [
     tennisStartedOn: "2023-04",
     onboardingCompleted: true,
     activityDistricts: ["마포구", "용산구"],
-    preferredTimeSlots: ["WEEKDAY_EVENING", "WEEKEND_AFTERNOON"],
+    preferredTimeSlots: ["WEEKDAY_AFTERNOON", "WEEKEND_AFTERNOON"],
     preferredFormats: ["SINGLES"],
     acceptsProposals: true,
     profileCompleted: true,
+    gender: "FEMALE",
+    ageGroup: "TWENTIES",
+    sameGenderOnly: false,
   },
 ];
 
@@ -115,31 +126,4 @@ export function mockPlayerStats(userId: string): PlayerStats {
     reviewCount: 12,
     reviewTagCounts: { PUNCTUAL: 7, LONG_RALLY: 5, GOOD_MANNERS: 4 },
   };
-}
-
-export function mockPlayerRecentMatches(): PlayerRecentMatch[] {
-  return [
-    {
-      matchId: "mock-recent-1",
-      playedAt: hoursFromNow(-72),
-      matchType: "RANKING",
-      format: "SINGLES",
-      outcome: "WIN",
-      myGames: [6],
-      opponentGames: [4],
-      opponentNicknames: ["지우"],
-      participantCount: 2,
-    },
-    {
-      matchId: "mock-recent-2",
-      playedAt: hoursFromNow(-200),
-      matchType: "GENERAL",
-      format: "DOUBLES",
-      outcome: "PARTICIPATION",
-      myGames: null,
-      opponentGames: null,
-      opponentNicknames: [],
-      participantCount: 4,
-    },
-  ];
 }

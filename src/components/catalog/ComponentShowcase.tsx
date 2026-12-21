@@ -44,7 +44,7 @@ import { TextInputField } from "@/design-system/TextInputField";
 import { Toast } from "@/design-system/Toast";
 import { Tooltip } from "@/design-system/Tooltip";
 import { UploadZone } from "@/design-system/UploadZone";
-import { dateAfter } from "@/features/example-matches/format";
+import { dateAfter } from "@/features/catalog/tokens";
 
 function Demo({ name, children }: { name: string; children: ReactNode }) {
   return (
