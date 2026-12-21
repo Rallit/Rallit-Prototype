@@ -1,65 +1,104 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { getMatchCard, listMyMatches } from "@/apis/matches";
+import courtPlaceholder from "../../assets/images/court-placeholder.png";
+import clockIcon from "../../assets/icons/clock.svg";
+import participantIcon from "../../assets/icons/match-participant.svg";
 import {
   acceptProposal,
   listMyProposals,
   rejectProposal,
 } from "@/apis/proposals";
+import type { MatchProposal } from "@/apis/proposals.types";
 import { RPC_ERROR, hasRpcErrorCode } from "@/apis/rpcErrors";
-import { InfoLine } from "@/components/common/InfoLine";
 import { StatusMessage } from "@/components/common/StatusMessage";
-import { MatchInfoCard } from "@/components/match/MatchInfoCard";
+import { RecommendedPlayerCard } from "@/components/player/RecommendedPlayerCard";
+import { ProposalSheet } from "@/components/proposal/ProposalSheet";
 import { Badge } from "@/design-system/Badge";
-import { BottomCTA } from "@/design-system/BottomCTA";
+import { Divider } from "@/design-system/Divider";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
-import { Profile } from "@/design-system/Profile";
+import { matchProgressPath } from "@/features/match/paths";
 import {
   errorMessage,
   formatCareer,
-  formatDday,
-  formatDeadline,
+  formatMatchDateTime,
   formatNtrp,
   isPast,
 } from "@/features/player/format";
 import {
   ACCEPTED_TOAST,
-  MATCH_STATUS_PATH,
-  PLAYER_SOCIAL_PATH,
+  RECEIVED_PROPOSALS_PATH,
   playerProfilePath,
   type SocialToastState,
 } from "@/features/player/paths";
+import {
+  careerNtrpLabel,
+  compactDateTime,
+  courtAddressLabel,
+  genderAgeLabel,
+  proposalClosesAt,
+  proposalRequirements,
+  recruitBadgeLabel,
+} from "@/features/social/format";
+import {
+  readParentBack,
+  replacedParentBack,
+  type RejectedProposalRouteState,
+} from "@/features/social/navigation";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
+import { useHorizontalMouseDrag } from "@/hooks/useHorizontalMouseDrag";
 
 async function loadReceived(proposalId: string) {
   const proposals = await listMyProposals();
-  const proposal =
+  return (
     proposals.find(
       (item) => item.id === proposalId && item.direction === "RECEIVED",
-    ) ?? null;
-  if (!proposal) return { proposal, matchFull: false, overlapCount: 0 };
-
-  const [myMatches, card] = await Promise.all([
-    listMyMatches(),
-    proposal.mode === "EXISTING_MATCH" && proposal.matchId
-      ? getMatchCard(proposal.matchId)
-      : null,
-  ]);
-  // 수락하면 자동으로 취소될 같은 시간대의 내 수락 대기 신청 수
-  const overlapCount = myMatches.filter(
-    (match) =>
-      match.myStatus === "PENDING" &&
-      match.id !== proposal.matchId &&
-      match.startsAt < proposal.endsAt &&
-      match.endsAt > proposal.startsAt,
-  ).length;
-  const matchFull = card ? card.activeCount >= card.capacity : false;
-  return { proposal, matchFull, overlapCount };
+    ) ?? null
+  );
 }
 
-// 받은 제안. 소셜 화면의 받은 제안 카드를 누르면 옵니다.
-// 수락하면 호스트 재승인 없이 바로 입금 대기가 되고, 소셜 화면으로 돌아가 토스트를 띄웁니다.
+const ACCEPT_NOTICE =
+  "수락하면 바로 참여가 확정돼요.\n같은 시간대에 넣어 둔 신청은 자동으로 취소돼요.";
+
+/** 지금 이 제안에 응답할 수 있는지와 안내 상자 문구 */
+function responseState(proposal: MatchProposal) {
+  const expired =
+    proposal.status === "EXPIRED" ||
+    (proposal.status === "PENDING" && isPast(proposalClosesAt(proposal)));
+  if (expired) {
+    return {
+      canAccept: false,
+      canReject: false,
+      notice: "응답 기한이 지난 제안이에요.",
+    };
+  }
+  if (proposal.status === "ACCEPTED") {
+    return {
+      canAccept: false,
+      canReject: false,
+      notice: "이미 수락한 제안이에요.",
+    };
+  }
+  if (proposal.status === "REJECTED") {
+    return { canAccept: false, canReject: false, notice: "거절한 제안이에요." };
+  }
+  if (proposal.status === "CANCELED") {
+    return { canAccept: false, canReject: false, notice: "취소된 제안이에요." };
+  }
+  if (proposal.activeCount >= proposal.capacity) {
+    return {
+      canAccept: false,
+      canReject: true,
+      notice: "정원이 다 차서 수락할 수 없어요.",
+    };
+  }
+  return { canAccept: true, canReject: true, notice: ACCEPT_NOTICE };
+}
+
+// 받은 제안 상세 (PLY-03-01, 시트를 내린 상태 PLY-03-03)
+// 매치 상세 위에 제안 시트를 띄웁니다. 받은 제안 카드와 알림에서 들어옵니다.
+// [수락하기]는 결제 없이 바로 참가를 확정하고 매치 진행 화면(MCH-03)으로 갑니다.
+// [거절하기]는 받은 제안 목록으로 돌아가 "매치 제안을 거절했어요" 스낵바(PLY-03-02)를 띄웁니다.
 export default function ReceivedProposalPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -67,42 +106,35 @@ export default function ReceivedProposalPage() {
   const [resource, reload] = useAsyncResource(proposalId || null, () =>
     loadReceived(proposalId),
   );
+  const [expanded, setExpanded] = useState(true);
+  const [sheetHeight, setSheetHeight] = useState(0);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const participantDrag = useHorizontalMouseDrag();
+  const onSheetHeightChange = useCallback(
+    (height: number) => setSheetHeight(height),
+    [],
+  );
 
-  const data = resource.status === "ready" ? resource.data : null;
-  const proposal = data?.proposal ?? null;
-  const expired =
-    proposal !== null &&
-    (proposal.status === "EXPIRED" ||
-      (proposal.status === "PENDING" && isPast(proposal.respondBy)));
-  const pending = proposal?.status === "PENDING" && !expired;
-  const blockedReason = !proposal
-    ? null
-    : expired
-      ? "응답 기한이 지난 제안이에요."
-      : proposal.status === "ACCEPTED"
-        ? "이미 수락한 제안이에요. 매치 현황에서 확인해 주세요."
-        : proposal.status === "REJECTED"
-          ? "거절한 제안이에요."
-          : data?.matchFull
-            ? "정원이 다 차서 수락할 수 없어요."
-            : null;
+  const isFirstEntry = location.key === "default";
+  // 받은 제안 목록에서 열었으면 목록이 자기 뒤로 가기를 넘겨 줍니다.
+  const parentBack = readParentBack(location.state);
 
-  async function respond(accept: boolean) {
-    if (!proposal) return;
+  const goBack = () =>
+    isFirstEntry
+      ? void navigate(RECEIVED_PROPOSALS_PATH, {
+          replace: true,
+          state: { back: "home" },
+        })
+      : void navigate(-1);
+
+  async function accept(proposal: MatchProposal) {
     setBusy(true);
     setActionError(null);
     try {
-      if (accept) {
-        await acceptProposal(proposal.id);
-      } else {
-        await rejectProposal(proposal.id);
-      }
-      const state: SocialToastState = {
-        toast: accept ? ACCEPTED_TOAST : { message: "제안을 거절했어요" },
-      };
-      void navigate(PLAYER_SOCIAL_PATH, { replace: true, state });
+      const { matchId } = await acceptProposal(proposal.id);
+      const state: SocialToastState = { toast: ACCEPTED_TOAST };
+      void navigate(matchProgressPath(matchId), { replace: true, state });
     } catch (error) {
       setBusy(false);
       setActionError(respondErrorMessage(error));
@@ -110,141 +142,188 @@ export default function ReceivedProposalPage() {
     }
   }
 
-  return (
-    <PageLayout
-      header={
-        <Header
-          variant="subpage"
-          title="받은 제안"
-          tone="strong"
-          onBack={() =>
-            location.key === "default"
-              ? void navigate(PLAYER_SOCIAL_PATH)
-              : void navigate(-1)
-          }
-        />
-      }
-      footer={
-        proposal ? (
-          <div className="py-inset-medium">
-            {actionError && (
-              <p
-                role="alert"
-                className="typography-caption-r-regular m-0 mx-inset-large mb-inset-small rounded-md bg-system-error px-inset-medium py-inset-small break-keep text-fg-system-error"
-              >
-                {actionError}
-              </p>
-            )}
-            <BottomCTA
-              layout="horizontal"
-              secondaryAction={{
-                variant: "tertiary",
-                children: "거절",
-                disabled: !pending || busy,
-                onClick: () => void respond(false),
-              }}
-              primaryAction={{
-                children: busy ? "처리 중" : "수락하기",
-                disabled: !pending || busy || Boolean(data?.matchFull),
-                onClick: () => void respond(true),
-              }}
-            />
-          </div>
-        ) : undefined
-      }
-    >
-      {resource.status === "loading" && <StatusMessage kind="loading" />}
-      {resource.status === "error" && (
-        <div className="py-inset-large">
-          <StatusMessage
-            kind="error"
-            message={`제안을 불러오지 못했어요. ${resource.message}`}
-            onRetry={reload}
-          />
-        </div>
-      )}
-      {data && !proposal && (
-        <div className="py-inset-large">
-          <StatusMessage
-            kind="error"
-            message="제안을 찾지 못했어요. 이미 지웠거나 7일이 지난 제안일 수 있어요."
-          />
-        </div>
-      )}
+  async function reject(proposal: MatchProposal) {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await rejectProposal(proposal.id);
+      const state: RejectedProposalRouteState = {
+        rejectedProposalId: proposal.id,
+        back: replacedParentBack(parentBack, isFirstEntry),
+      };
+      void navigate(RECEIVED_PROPOSALS_PATH, { replace: true, state });
+    } catch (error) {
+      setBusy(false);
+      setActionError(respondErrorMessage(error));
+      reload();
+    }
+  }
 
-      {proposal && (
-        <div className="flex flex-col gap-extra-large pt-inset-small pb-inset-extra-large">
-          <div className="flex items-center gap-small">
-            <Badge variant={pending ? "blue" : "neutral"}>
-              {pending ? formatDday(proposal.respondBy) : "마감"}
-            </Badge>
-            <span className="typography-label-r-medium text-fg-neutral-secondary">
-              {formatDeadline(proposal.respondBy)}까지 응답해 주세요
+  const proposal = resource.status === "ready" ? resource.data : null;
+
+  if (!proposal) {
+    return (
+      <PageLayout
+        header={<Header variant="subpage" title="매치 상세" onBack={goBack} />}
+      >
+        <div className="py-inset-large">
+          {resource.status === "loading" && <StatusMessage kind="loading" />}
+          {resource.status === "error" && (
+            <StatusMessage
+              kind="error"
+              message={`제안을 불러오지 못했어요. ${resource.message}`}
+              onRetry={reload}
+            />
+          )}
+          {resource.status === "ready" && (
+            <StatusMessage
+              kind="error"
+              message="제안을 찾지 못했어요. 목록에서 지웠거나 기간이 지난 제안일 수 있어요."
+            />
+          )}
+        </div>
+      </PageLayout>
+    );
+  }
+
+  const response = responseState(proposal);
+  const host = proposal.participants.find(
+    (participant) => participant.userId === proposal.counterpartId,
+  );
+
+  return (
+    <PageLayout>
+      <div className="relative -mx-unit-16 h-[280px] overflow-hidden">
+        <img
+          src={courtPlaceholder}
+          alt=""
+          className="absolute inset-0 block size-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[140px] bg-linear-to-b from-layer-overlay to-transparent"
+        />
+        <div className="absolute inset-x-0 top-0">
+          <Header
+            variant="subpage"
+            title="매치 상세"
+            tone="inverse"
+            onBack={goBack}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-extra-large pt-inset-large-plus">
+        <section aria-label="매치 정보" className="flex flex-col gap-medium">
+          <div className="flex flex-wrap gap-micro">
+            <Badge variant="brand">{recruitBadgeLabel(proposal)}</Badge>
+            {proposal.matchType === "RANKING" && (
+              <Badge variant="blue">랭킹</Badge>
+            )}
+          </div>
+          <div className="flex flex-col gap-small">
+            <h2 className="typography-heading-bold m-0 flex flex-col break-keep text-fg-neutral-default">
+              <span>{formatMatchDateTime(proposal.startsAt)}</span>
+              <span>{proposal.courtName}</span>
+            </h2>
+            <p className="typography-label-r-medium m-0 break-keep text-fg-neutral-secondary">
+              {courtAddressLabel(proposal)}
+              {proposal.courtNote ? ` ${proposal.courtNote}` : ""}
+            </p>
+            <p className="typography-label-r-medium m-0 flex items-center gap-medium text-fg-neutral-secondary">
+              {proposalRequirements(proposal).map((item, index) => (
+                <span key={item} className="flex items-center gap-medium">
+                  {index > 0 && <Divider orientation="vertical" length={16} />}
+                  {item}
+                </span>
+              ))}
+            </p>
+            <p className="typography-label-r-medium m-0 flex items-center gap-small rounded-sm bg-neutral-weak p-inset-small text-fg-neutral-secondary">
+              <img src={clockIcon} alt="" className="block shrink-0" />
+              {compactDateTime(proposalClosesAt(proposal))} 모집 마감
+            </p>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="participants-title"
+          className="flex flex-col gap-medium"
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="participants-title"
+              className="typography-headline-bold m-0 text-fg-neutral-default"
+            >
+              참가자 정보
+            </h2>
+            <span className="typography-label-r-medium flex items-center gap-micro text-fg-neutral-subtle">
+              <img src={participantIcon} alt="" className="block shrink-0" />
+              <span>
+                <span className="sr-only">참가 인원 </span>
+                {proposal.activeCount}/{proposal.capacity}
+              </span>
             </span>
           </div>
-
-          <section className="flex items-center gap-large">
-            <Profile size="M" />
-            <div className="flex min-w-0 flex-1 flex-col gap-micro">
-              <h2 className="typography-headline-bold m-0 break-keep text-fg-neutral-default">
-                {proposal.counterpartNickname}님이 경기를 제안했어요
-              </h2>
-              <InfoLine
-                items={[
-                  `NTRP ${formatNtrp(proposal.counterpartNtrp)}`,
-                  ...(proposal.counterpartMonthRank
-                    ? [`랭킹 ${proposal.counterpartMonthRank}위`]
-                    : []),
-                  `구력 ${formatCareer(proposal.counterpartTennisStartedOn)}`,
-                ]}
+          <div
+            {...participantDrag}
+            className="-mx-unit-16 flex gap-small overflow-x-auto px-unit-16 [scrollbar-width:none]"
+          >
+            {proposal.participants.map((participant) => (
+              <RecommendedPlayerCard
+                key={participant.userId}
+                nickname={participant.nickname}
+                badge={
+                  participant.isHost
+                    ? "호스트"
+                    : participant.monthRank
+                      ? `${participant.monthRank}위`
+                      : undefined
+                }
+                badgeVariant="blue"
+                career={formatCareer(participant.tennisStartedOn)}
+                ntrp={formatNtrp(participant.ntrp)}
+                to={playerProfilePath(participant.userId)}
+                className="w-[152px] shrink-0"
               />
-            </div>
-            <Link
-              to={playerProfilePath(proposal.counterpartId)}
-              className="typography-label-r-medium shrink-0 text-fg-neutral-tertiary"
-            >
-              프로필
-            </Link>
-          </section>
+            ))}
+          </div>
+        </section>
 
-          {proposal.message && (
-            <p className="typography-body-regular m-0 rounded-lg bg-neutral-weak p-inset-large break-keep text-fg-neutral-default">
-              {proposal.message}
-            </p>
-          )}
+        {proposal.status === "ACCEPTED" && proposal.matchId && (
+          <Link
+            to={matchProgressPath(proposal.matchId)}
+            className="typography-label-r-medium text-fg-accent-default"
+          >
+            매치 진행 상황 보기
+          </Link>
+        )}
+      </div>
 
-          <section className="flex flex-col gap-medium">
-            <h3 className="typography-headline-bold m-0 text-fg-neutral-default">
-              제안한 경기
-            </h3>
-            <MatchInfoCard match={proposal} />
-          </section>
+      <div aria-hidden="true" style={{ height: sheetHeight + 20 }} />
 
-          {blockedReason ? (
-            <p
-              role="status"
-              className="typography-label-r-medium m-0 rounded-md bg-system-error p-inset-medium break-keep text-fg-system-error"
-            >
-              {blockedReason}
-              {proposal.status === "ACCEPTED" && (
-                <>
-                  {" "}
-                  <Link to={MATCH_STATUS_PATH} className="text-fg-system-error">
-                    매치 현황 보기
-                  </Link>
-                </>
-              )}
-            </p>
-          ) : (
-            <p className="typography-caption-r-regular m-0 rounded-md bg-neutral-weak p-inset-medium break-keep text-fg-neutral-secondary">
-              수락하면 호스트 재승인 없이 바로 입금 대기로 넘어가요.
-              {data && data.overlapCount > 0
-                ? ` 같은 시간대에 넣어 둔 다른 신청 ${data.overlapCount}건은 자동으로 취소돼요.`
-                : ""}
-            </p>
-          )}
-        </div>
-      )}
+      <ProposalSheet
+        expanded={expanded}
+        onToggle={() => setExpanded((current) => !current)}
+        onHeightChange={onSheetHeightChange}
+        nickname={proposal.counterpartNickname}
+        isHost={host?.isHost ?? true}
+        careerNtrp={careerNtrpLabel(
+          proposal.counterpartTennisStartedOn,
+          proposal.counterpartNtrp,
+        )}
+        genderAge={genderAgeLabel(
+          proposal.counterpartGender,
+          proposal.counterpartAgeGroup,
+        )}
+        message={proposal.message}
+        notice={response.notice}
+        error={actionError}
+        canAccept={response.canAccept}
+        canReject={response.canReject}
+        busy={busy}
+        onAccept={() => void accept(proposal)}
+        onReject={() => void reject(proposal)}
+      />
     </PageLayout>
   );
 }
@@ -256,6 +335,9 @@ function respondErrorMessage(error: unknown) {
   }
   if (hasRpcErrorCode(error, RPC_ERROR.DEADLINE_PASSED)) {
     return "응답 기한이 지나 수락하거나 거절할 수 없어요.";
+  }
+  if (hasRpcErrorCode(error, RPC_ERROR.INVALID_STATE)) {
+    return "이미 응답했거나 모집이 끝난 제안이에요.";
   }
   return errorMessage(error);
 }

@@ -234,7 +234,7 @@ export async function savePlayerPreferences(
 
 /**
  * 경기 제안을 받는 플레이어(나 제외)와 나와 맞는 이유. 맞는 이유가 많은 순입니다.
- * '나와 맞는 플레이어'는 similarLevel·sameArea·timeMatch 중 하나라도 true인 사람을 보여 줍니다.
+ * 플레이어 찾기(PLY-02-01)의 추천 플레이어가 씁니다.
  */
 export async function listProposalPlayers(): Promise<ProposalPlayer[]> {
   if (!supabase) return mockProposalPlayers;
@@ -256,9 +256,9 @@ export async function listProposalPlayers(): Promise<ProposalPlayer[]> {
   }));
 }
 
-/** 최근 함께 친 사람: 내 최근 경기 5개의 다른 참가자. 최근에 친 순입니다. */
+/** 최근 함께한 사람: 내가 최근 진행한 3개 매치의 다른 참가자. 최근에 친 순입니다. */
 export async function listRecentPartners(): Promise<RecentPartner[]> {
-  if (!supabase) return mockDemoCreated ? mockRecentPartners() : [];
+  if (!supabase) return mockRecentPartners();
 
   const { data, error } = await supabase.rpc("list_recent_partners");
   if (error) throw error;
