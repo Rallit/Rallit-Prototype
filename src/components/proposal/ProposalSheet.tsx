@@ -65,7 +65,7 @@ export function ProposalSheet({
     <section
       ref={sheetRef}
       aria-label={`${nickname}님의 제안`}
-      className={`fixed inset-x-0 bottom-0 z-20 mx-auto box-border flex w-full max-w-[480px] flex-col rounded-t-lg border-t border-solid border-stroke-neutral-default bg-neutral-default shadow-toast transition-transform duration-200 ease-out motion-reduce:transition-none ${expanded ? "translate-y-0" : "translate-y-[calc(100%-40px)]"}`}
+      className={`fixed inset-x-0 bottom-0 z-20 mx-auto box-border flex w-full max-w-[480px] flex-col rounded-t-lg border-x-0 border-t border-b-0 border-solid border-stroke-neutral-default bg-neutral-default shadow-toast transition-transform duration-200 ease-out motion-reduce:transition-none ${expanded ? "translate-y-0" : "translate-y-[calc(100%-40px)]"}`}
     >
       <button
         ref={handleRef}
