@@ -16,3 +16,8 @@ export const MY_MATCH_DETAIL_ROUTE = `${MY_PATH}/matches/:matchId`;
 export function myMatchDetailPath(matchId: string) {
   return `${MY_PATH}/matches/${matchId}`;
 }
+
+/** 지난 매치 목록을 필터를 골라 엽니다. 예: 호스팅한 매치는 myMatchesPath("host") */
+export function myMatchesPath(filter?: "finished" | "canceled" | "host") {
+  return filter ? `${MY_MATCHES_PATH}?filter=${filter}` : MY_MATCHES_PATH;
+}
