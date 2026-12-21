@@ -1,33 +1,33 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { applyToMatch, listMyMatches, listOpenMatches } from "@/apis/matches";
-import type { MatchCard } from "@/apis/matches.types";
+import { listMyMatches, listOpenMatches } from "@/apis/matches";
 import { getPlayerProfile, listProposalPlayers } from "@/apis/players";
 import { getPlayerRanking } from "@/apis/rankings";
+import { MatchCard } from "@/components/common/MatchCard";
 import { NoticeCard } from "@/components/common/NoticeCard";
-import { PageToast, type PageToastState } from "@/components/common/PageToast";
 import { StatusMessage } from "@/components/common/StatusMessage";
-import { MatchInfoCard } from "@/components/match/MatchInfoCard";
-import { PlayerCard } from "@/components/player/PlayerCard";
+import { RankingPlayerCard } from "@/components/ranking/RankingPlayerCard";
 import { Badge } from "@/design-system/Badge";
-import { Dialog } from "@/design-system/Dialog";
 import { FilterChip } from "@/design-system/FilterChip";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
 import { TextButton } from "@/design-system/TextButton";
+import { matchDetailPath } from "@/features/match/paths";
+import { matchStateLabels } from "@/features/match/status";
 import {
-  errorMessage,
   firstWithRest,
   formatCareer,
   formatMatchDateTime,
   formatNtrp,
+  formatNtrpRange,
+  formatWon,
+  matchFormatLabels,
   shortDistrict,
 } from "@/features/player/format";
 import {
-  MATCHING_PLAYERS_PATH,
   PLAYER_RANKING_PATH,
   playerProfilePath,
-  proposeEntry,
+  proposePath,
 } from "@/features/player/paths";
 import {
   filterOpenMatches,
@@ -36,9 +36,9 @@ import {
   rankRecommendedPlayers,
   type FindFilters,
 } from "@/features/ranking/find";
+import { RANKING_MATCH_CREATE_PATH } from "@/features/ranking/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
-import { matchBadgeLabel } from "@/features/match/status";
 
 const PLAYER_LIMIT = 6;
 const MATCH_LIMIT = 5;
@@ -70,7 +70,7 @@ async function loadFind(userId: string) {
   };
 }
 
-// 랭킹 매치 상대 찾기: 필터(NTRP 범위·지역·이번 주), 열린 랭킹 매치(눌러서 신청),
+// 랭킹 매치 상대 찾기(PLY-05-03 3156:22905): 필터(NTRP 범위·지역·이번 주), 열린 랭킹 매치(눌러서 매치 상세),
 // 랭킹 매치 제안을 받는 플레이어([경기 제안]은 '랭킹 매치로 제안'을 켠 제안 시트), 랭킹 매치 직접 열기.
 export default function RankingFindPage() {
   const navigate = useNavigate();
@@ -85,10 +85,7 @@ export default function RankingFindPage() {
     area: false,
     thisWeek: false,
   });
-  const [applyTarget, setApplyTarget] = useState<MatchCard | null>(null);
-  const [openInfo, setOpenInfo] = useState(false);
   const [showAllMatches, setShowAllMatches] = useState(false);
-  const [toast, setToast] = useState<PageToastState>(null);
 
   const data = resource.status === "ready" ? resource.data : null;
   const me = data?.me ?? null;
@@ -112,18 +109,6 @@ export default function RankingFindPage() {
   const toggle = (key: keyof FindFilters) =>
     setFilters((current) => ({ ...current, [key]: !current[key] }));
 
-  async function apply(match: MatchCard) {
-    try {
-      await applyToMatch(match.id);
-      setToast({
-        message: "신청했어요. 호스트가 수락하면 입금 대기로 바뀌어요",
-      });
-      reload();
-    } catch (error) {
-      setToast({ message: errorMessage(error), error: true });
-    }
-  }
-
   return (
     <PageLayout
       background="weak"
@@ -131,16 +116,15 @@ export default function RankingFindPage() {
         <Header
           variant="subpage"
           title="랭킹 매치 상대 찾기"
-          tone="strong"
           onBack={() =>
             location.key === "default"
-              ? void navigate(PLAYER_RANKING_PATH)
+              ? void navigate(PLAYER_RANKING_PATH, { replace: true })
               : void navigate(-1)
           }
         />
       }
     >
-      <div className="flex flex-col gap-inset-extra-large pt-inset-small pb-inset-extra-large">
+      <div className="flex flex-col gap-7 pt-inset-small pb-unit-32">
         {resource.status === "loading" && <StatusMessage kind="loading" />}
         {resource.status === "error" && (
           <StatusMessage
@@ -155,7 +139,7 @@ export default function RankingFindPage() {
             <div
               role="group"
               aria-label="필터"
-              className="-mx-unit-16 flex gap-small overflow-x-auto px-unit-16 [scrollbar-width:none]"
+              className="relative -mx-unit-16 flex gap-small overflow-x-auto px-unit-16 [scrollbar-width:none]"
             >
               <FilterChip
                 label={ntrpRangeLabel(ntrpValue(me.ntrp))}
@@ -191,22 +175,30 @@ export default function RankingFindPage() {
               ) : (
                 (showAllMatches ? matches : matches.slice(0, MATCH_LIMIT)).map(
                   (match) => (
-                    <button
+                    <MatchCard
                       key={match.id}
-                      type="button"
-                      onClick={() => setApplyTarget(match)}
-                      aria-label={`${formatMatchDateTime(match.startsAt)} ${match.courtName} 랭킹 매치 신청`}
-                      className="box-border w-full cursor-pointer appearance-none rounded-lg border-0 bg-neutral-default p-inset-large text-start"
-                    >
-                      <MatchInfoCard
-                        match={match}
-                        leadingBadge={
+                      to={matchDetailPath(match.id)}
+                      dateLabel={formatMatchDateTime(match.startsAt)}
+                      courtName={match.courtName}
+                      details={[
+                        matchFormatLabels[match.format],
+                        formatNtrpRange(match.ntrpMin, match.ntrpMax),
+                      ]}
+                      priceLabel={
+                        match.feePerPerson > 0
+                          ? formatWon(match.feePerPerson)
+                          : undefined
+                      }
+                      badges={
+                        <>
                           <Badge variant="brand">
-                            {matchBadgeLabel(match)}
+                            {matchStateLabels[match.matchState]}{" "}
+                            {match.activeCount}/{match.capacity}
                           </Badge>
-                        }
-                      />
-                    </button>
+                          <Badge variant="blue">{match.courtDistrict}</Badge>
+                        </>
+                      }
+                    />
                   ),
                 )
               )}
@@ -236,24 +228,20 @@ export default function RankingFindPage() {
               ) : (
                 <ul className="m-0 grid list-none grid-cols-2 gap-medium p-0">
                   {players.map(({ player, rank }) => (
-                    <li key={player.userId} className="flex">
-                      <PlayerCard
+                    <li key={player.userId} className="flex min-w-0">
+                      <RankingPlayerCard
                         nickname={player.nickname}
-                        badge={rank ? `${rank}위` : undefined}
+                        rank={rank}
                         career={formatCareer(player.tennisStartedOn)}
                         ntrp={formatNtrp(player.ntrp)}
                         onOpen={() =>
                           void navigate(playerProfilePath(player.userId))
                         }
-                        onPropose={() => {
-                          const { to, state } = proposeEntry(
-                            me.profileCompleted,
-                            player.userId,
-                            { ranking: true },
-                          );
-                          void navigate(to, { state });
-                        }}
-                        className="flex-1"
+                        onPropose={() =>
+                          void navigate(
+                            proposePath(player.userId, { ranking: true }),
+                          )
+                        }
                       />
                     </li>
                   ))}
@@ -261,14 +249,14 @@ export default function RankingFindPage() {
               )}
             </section>
 
-            <section className="flex flex-col items-center gap-small">
+            <section className="flex flex-col items-center gap-2.5 pt-inset-small">
               <p className="typography-label-r-medium m-0 text-fg-neutral-tertiary">
                 맞는 상대가 없나요?
               </p>
               <button
                 type="button"
-                onClick={() => setOpenInfo(true)}
-                className="typography-label-l-medium box-border h-12 w-full cursor-pointer appearance-none rounded-md border-0 bg-neutral-default text-fg-neutral-default"
+                onClick={() => void navigate(RANKING_MATCH_CREATE_PATH)}
+                className="typography-label-l-medium box-border h-12 w-full cursor-pointer appearance-none rounded-md border-0 bg-neutral-default px-inset-extra-large text-fg-neutral-default"
               >
                 랭킹 매치 직접 열기
               </button>
@@ -276,37 +264,6 @@ export default function RankingFindPage() {
           </>
         )}
       </div>
-
-      <Dialog
-        open={applyTarget !== null}
-        title="이 랭킹 매치에 신청할까요?"
-        description={
-          applyTarget
-            ? `${formatMatchDateTime(applyTarget.startsAt)} ${applyTarget.courtName}. 호스트가 수락하면 입금 대기로 바뀌어요.`
-            : undefined
-        }
-        confirmLabel="신청하기"
-        cancelLabel="닫기"
-        onCancel={() => setApplyTarget(null)}
-        onConfirm={() => {
-          const target = applyTarget;
-          setApplyTarget(null);
-          if (target) void apply(target);
-        }}
-      />
-      <Dialog
-        open={openInfo}
-        title="랭킹 매치 열기는 준비 중이에요"
-        description="지금은 플레이어에게 랭킹 매치로 제안하면 상대가 수락할 때 매치가 만들어져요."
-        confirmLabel="플레이어 고르기"
-        cancelLabel="닫기"
-        onCancel={() => setOpenInfo(false)}
-        onConfirm={() => {
-          setOpenInfo(false);
-          void navigate(MATCHING_PLAYERS_PATH);
-        }}
-      />
-      <PageToast toast={toast} onDismiss={() => setToast(null)} bottom="page" />
     </PageLayout>
   );
 }

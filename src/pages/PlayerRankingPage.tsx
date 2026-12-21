@@ -1,121 +1,168 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { listFollowedPlayers } from "@/apis/follows";
 import { getPlayerRanking } from "@/apis/rankings";
 import type { PlayerRankingPeriod } from "@/apis/rankings.types";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { TabLayout } from "@/components/common/TabLayout";
-import { PlayerTabSwitch } from "@/components/player/PlayerTabSwitch";
+import { PlayerTabHeader } from "@/components/player/PlayerTabHeader";
+import { FollowBanner } from "@/components/ranking/FollowBanner";
+import { FollowedPlayersRow } from "@/components/ranking/FollowedPlayersRow";
+import { FollowPickerSheet } from "@/components/ranking/FollowPickerSheet";
 import { MyRankCard } from "@/components/ranking/MyRankCard";
-import {
-  PeriodStartCard,
-  PreviousResultCard,
-} from "@/components/ranking/PeriodStartCard";
+import { RankingCarousel } from "@/components/ranking/RankingCarousel";
 import { RankingTable } from "@/components/ranking/RankingTable";
+import { TopThreeCard } from "@/components/ranking/TopThreeCard";
+import { BottomCTA } from "@/design-system/BottomCTA";
 import { FilterChip } from "@/design-system/FilterChip";
 import { playerProfilePath } from "@/features/player/paths";
 import {
-  periodInfo,
-  periodLabels,
-  periodUnits,
   pointsToNextRank,
+  rankingPeriods,
+  weekEndDdayLabel,
   type RankingSort,
 } from "@/features/ranking/period";
-import { RANKING_FIND_PATH } from "@/features/ranking/paths";
+import {
+  FOLLOWING_PLAYERS_PATH,
+  RANKING_FIND_PATH,
+} from "@/features/ranking/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
+import { useAuthContext } from "@/hooks/useAuthContext";
+import { useFollowPicker } from "@/hooks/useFollowPicker";
 
-const PERIODS: PlayerRankingPeriod[] = ["WEEK", "MONTH"];
-
-async function loadRanking(period: PlayerRankingPeriod) {
-  const [rows, previousRows] = await Promise.all([
-    getPlayerRanking(period, 0),
-    getPlayerRanking(period, -1),
+async function loadRankings() {
+  const [week, month] = await Promise.all([
+    getPlayerRanking("WEEK", 0),
+    getPlayerRanking("MONTH", 0),
   ]);
-  return { rows, previousRows };
+  return { WEEK: week, MONTH: month };
 }
 
-// 플레이어 탭 > 랭킹. [이번 주 | 이번 달], 내 순위, 순위표(포인트순·참여순).
-// 이번 기간에 내 경기가 없으면 주 시작 화면(첫 경기 안내와 지난 기간 결과)을 보여 줍니다.
+// 플레이어 탭 > 랭킹 (PLY-05-01 4182:40980, 빈 화면 4182:41265).
+// 관심 플레이어, 이번 주 TOP 3와 내 순위(넘기는 카드), 월간·주간 순위표, 아래 [랭킹 매치 상대 찾기].
 export default function PlayerRankingPage() {
   const navigate = useNavigate();
-  const [period, setPeriod] = useState<PlayerRankingPeriod>("WEEK");
+  const { authState } = useAuthContext();
+  const myUserId =
+    authState.status === "authenticated" ? authState.user.id : "";
+  const [period, setPeriod] = useState<PlayerRankingPeriod>("MONTH");
   const [sort, setSort] = useState<RankingSort>("POINTS");
-  const [resource, reload] = useAsyncResource(period, () =>
-    loadRanking(period),
+  const [ranking, reloadRanking] = useAsyncResource("ranking", loadRankings);
+  const [follows, reloadFollows] = useAsyncResource(
+    "follows",
+    listFollowedPlayers,
   );
-  const [info] = useState(() => ({
-    WEEK: periodInfo("WEEK"),
-    MONTH: periodInfo("MONTH"),
-  }));
+  const picker = useFollowPicker(myUserId, reloadFollows);
+  const [ddayLabel] = useState(() => weekEndDdayLabel());
 
-  const data = resource.status === "ready" ? resource.data : null;
-  const me = data?.rows.find((row) => row.isMe) ?? null;
-  const unit = periodUnits[period];
+  const openPlayer = (userId: string) =>
+    void navigate(playerProfilePath(userId));
   const goFind = () => void navigate(RANKING_FIND_PATH);
+  const data = ranking.status === "ready" ? ranking.data : null;
+  const me = data?.WEEK.find((row) => row.isMe) ?? null;
 
   return (
-    <TabLayout title="플레이어">
-      <div className="flex flex-col gap-inset-extra-large pt-inset-small pb-inset-extra-large">
-        <PlayerTabSwitch />
-
-        <div className="flex flex-col gap-small">
-          <div role="group" aria-label="기간" className="flex gap-small">
-            {PERIODS.map((value) => (
-              <FilterChip
-                key={value}
-                label={periodLabels[value]}
-                selected={period === value}
-                onClick={() => setPeriod(value)}
-              />
-            ))}
+    <TabLayout header={<PlayerTabHeader />}>
+      <div className="flex flex-col pb-[96px]">
+        {follows.status === "error" && (
+          <div className="mt-inset-medium">
+            <StatusMessage
+              kind="error"
+              message={`관심 플레이어를 불러오지 못했어요. ${follows.message}`}
+              onRetry={reloadFollows}
+            />
           </div>
-          <p className="typography-caption-r-regular m-0 flex items-center gap-small text-fg-neutral-tertiary">
-            <span>{info[period].rangeLabel}</span>
-            <span
-              aria-hidden="true"
-              className="block h-3 w-px bg-stroke-neutral-default"
-            />
-            <span className="typography-caption-r-bold text-fg-accent-default">
-              {info[period].remainingLabel}
-            </span>
-          </p>
-        </div>
-
-        {resource.status === "loading" && <StatusMessage kind="loading" />}
-        {resource.status === "error" && (
-          <StatusMessage
-            kind="error"
-            message={`랭킹을 불러오지 못했어요. ${resource.message}`}
-            onRetry={reload}
-          />
         )}
+        {follows.status === "ready" &&
+          (follows.data.length === 0 ? (
+            <div className="mt-inset-medium">
+              <FollowBanner onClick={picker.openPicker} />
+            </div>
+          ) : (
+            <FollowedPlayersRow
+              players={follows.data}
+              onAdd={picker.openPicker}
+              onSeeAll={() => void navigate(FOLLOWING_PLAYERS_PATH)}
+              onOpenPlayer={openPlayer}
+            />
+          ))}
 
-        {data && (
-          <>
-            {me ? (
-              <MyRankCard
-                me={me}
-                pointsToNext={pointsToNextRank(data.rows, me)}
-                onFind={goFind}
+        <div className="flex flex-col gap-unit-16 pt-unit-20">
+          {ranking.status === "loading" && <StatusMessage kind="loading" />}
+          {ranking.status === "error" && (
+            <StatusMessage
+              kind="error"
+              message={`랭킹을 불러오지 못했어요. ${ranking.message}`}
+              onRetry={reloadRanking}
+            />
+          )}
+          {data && (
+            <>
+              <RankingCarousel
+                label="이번 주 랭킹"
+                slides={[
+                  {
+                    key: "top3",
+                    content: (
+                      <TopThreeCard
+                        rows={data.WEEK}
+                        ddayLabel={ddayLabel}
+                        onOpenPlayer={openPlayer}
+                      />
+                    ),
+                  },
+                  {
+                    key: "me",
+                    content: (
+                      <MyRankCard
+                        me={me}
+                        pointsToNext={
+                          me ? pointsToNextRank(data.WEEK, me) : null
+                        }
+                        onFind={goFind}
+                      />
+                    ),
+                  },
+                ]}
               />
-            ) : (
-              <>
-                <PeriodStartCard unit={unit} onFind={goFind} />
-                <PreviousResultCard unit={unit} rows={data.previousRows} />
-              </>
-            )}
 
-            <RankingTable
-              rows={data.rows}
-              sort={sort}
-              onSortChange={setSort}
-              onOpenPlayer={(userId) =>
-                void navigate(playerProfilePath(userId))
-              }
-              emptyMessage={`아직 이번 ${unit} 경기를 친 사람이 없어요`}
-            />
-          </>
-        )}
+              <div
+                role="group"
+                aria-label="순위표 기간"
+                className="flex gap-small"
+              >
+                {rankingPeriods.map((option) => (
+                  <FilterChip
+                    key={option.value}
+                    label={option.label}
+                    selected={period === option.value}
+                    onClick={() => setPeriod(option.value)}
+                  />
+                ))}
+              </div>
+
+              <RankingTable
+                period={period}
+                rows={data[period]}
+                sort={sort}
+                onSortChange={setSort}
+                onOpenPlayer={openPlayer}
+              />
+            </>
+          )}
+        </div>
       </div>
+
+      {/* 하단 탭 바로 위에 붙는 버튼(PLY-05-01 BottomCTA). 하단 탭 높이는 71px입니다. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(71px+env(safe-area-inset-bottom,0px))] z-1 mx-auto w-full max-w-[480px] py-inset-large">
+        <div className="pointer-events-auto">
+          <BottomCTA
+            primaryAction={{ children: "랭킹 매치 상대 찾기", onClick: goFind }}
+          />
+        </div>
+      </div>
+
+      <FollowPickerSheet {...picker.sheetProps} />
     </TabLayout>
   );
 }
