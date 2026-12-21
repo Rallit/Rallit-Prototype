@@ -24,7 +24,7 @@ import { useAuthContext } from "@/hooks/useAuthContext";
 export default function LandingPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { authState, isLoggingOut, logoutError, completeLogin } =
+  const { authState, isLoggingOut, logoutError, completeLogin, retry } =
     useAuthContext();
   const [loadingProvider, setLoadingProvider] = useState<SocialProvider | null>(
     null,
@@ -80,7 +80,11 @@ export default function LandingPage() {
 
   function closeDialog() {
     setStartError(null);
-    if (restoreError) setRestoreErrorClosed(true);
+    if (restoreError) {
+      // 로그인 상태를 읽지 못했으면 한 번 더 읽어 봅니다. 또 실패하면 다이얼로그 없이 첫 화면에 둡니다.
+      setRestoreErrorClosed(true);
+      retry();
+    }
     if (callbackError) void navigate(LANDING_PATH, { replace: true });
   }
 

@@ -52,10 +52,13 @@ export function getCallbackError(location: {
   const error = read("error");
   if (error === null) return null;
 
-  // 카카오·구글 로그인 화면에서 취소를 누르면 오류 없이 첫 화면으로 돌아갑니다.
-  if (error === "access_denied") return "canceled";
-
   const code = read("error_code") ?? "";
+  // 카카오·구글 로그인 화면에서 취소를 누르면 오류 없이 첫 화면으로 돌아갑니다.
+  // 같은 access_denied라도 가입 막힘처럼 다른 오류 코드가 있으면 실패로 봅니다.
+  if (error === "access_denied" && (code === "" || code === "access_denied")) {
+    return "canceled";
+  }
+
   const description = (read("error_description") ?? "").toLowerCase();
   if (
     EMAIL_EXISTS_CODES.has(code) ||

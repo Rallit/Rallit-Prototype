@@ -118,6 +118,9 @@ export default function OnboardingPage() {
     function finish(saved: AuthUser) {
       setCompletedUserId(saved.id);
       completeLogin(saved);
+      // 단계마다 쌓은 기록을 거슬러 첫 단계 기록으로 돌아갑니다.
+      // 완료 화면이 그 자리를 홈으로 바꾸므로, 홈에서 뒤로 가기가 지난 단계에 걸리지 않습니다.
+      if (stepIndex > 0) void navigate(-stepIndex);
     }
 
     try {
