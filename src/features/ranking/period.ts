@@ -4,71 +4,22 @@ import type {
 } from "@/apis/rankings.types";
 import { seoulDate } from "@/features/player/format";
 
-// 랭킹 화면의 기간 문구, 순위표에 보여 줄 줄, 다음 순위까지 포인트를 계산합니다.
+// 랭킹 화면(PLY-05-01)의 기간 이름, 순위표에 보여 줄 줄, 다음 순위까지 포인트를 계산합니다.
 // 주는 서울 시간 월요일 00:00, 달은 1일 00:00에 시작합니다(DB와 같은 기준).
 
-const DAY = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
+/** 순위표 기간 칩. 월간이 먼저입니다. */
+export const rankingPeriods: { value: PlayerRankingPeriod; label: string }[] = [
+  { value: "MONTH", label: "월간" },
+  { value: "WEEK", label: "주간" },
+];
+
+/** "이번 주" / "이번 달" */
 export const periodLabels: Record<PlayerRankingPeriod, string> = {
   WEEK: "이번 주",
   MONTH: "이번 달",
 };
-
-/** "주" / "달" */
-export const periodUnits: Record<PlayerRankingPeriod, string> = {
-  WEEK: "주",
-  MONTH: "달",
-};
-
-type CalendarDay = { year: number; month: number; day: number };
-
-function toUtcDays({ year, month, day }: CalendarDay) {
-  return Date.UTC(year, month - 1, day) / DAY;
-}
-
-function fromUtcDays(days: number): CalendarDay & { weekday: string } {
-  const date = new Date(days * DAY);
-  return {
-    year: date.getUTCFullYear(),
-    month: date.getUTCMonth() + 1,
-    day: date.getUTCDate(),
-    weekday: WEEKDAYS[date.getUTCDay()],
-  };
-}
-
-/**
- * 이번 기간의 첫날과 마지막 날, 남은 날(오늘 포함).
- * 예: 월요일에 이번 주를 보면 "11.30(월) ~ 12.6(일) · 7일 남음"
- */
-export function periodInfo(period: PlayerRankingPeriod, now = new Date()) {
-  const today = seoulDate(now);
-  const todayDays = toUtcDays(today);
-  let startDays: number;
-  let endDays: number;
-  if (period === "WEEK") {
-    const weekdayIndex = WEEKDAYS.indexOf(today.weekday);
-    startDays = todayDays - ((weekdayIndex + 6) % 7);
-    endDays = startDays + 6;
-  } else {
-    startDays = toUtcDays({ ...today, day: 1 });
-    endDays =
-      toUtcDays({
-        year: today.month === 12 ? today.year + 1 : today.year,
-        month: today.month === 12 ? 1 : today.month + 1,
-        day: 1,
-      }) - 1;
-  }
-  const start = fromUtcDays(startDays);
-  const end = fromUtcDays(endDays);
-  const remainingDays = endDays - todayDays + 1;
-  const format = (day: ReturnType<typeof fromUtcDays>) =>
-    `${day.month}.${day.day}(${day.weekday})`;
-  return {
-    rangeLabel: `${format(start)} ~ ${format(end)}`,
-    remainingLabel: `${remainingDays}일 남음`,
-  };
-}
 
 export type RankingSort = "POINTS" | "PARTICIPATION";
 
@@ -101,20 +52,17 @@ export function sortRows(rows: PlayerRankingRow[], sort: RankingSort) {
 export type RankingTableItem =
   { kind: "row"; row: PlayerRankingRow } | { kind: "gap"; key: string };
 
-const TOP_COUNT = 4;
+const TOP_COUNT = 3;
 
 /**
- * 상위권(1~4위)과 내 주변(내 앞뒤 한 명)만 보여 주고, 사이가 떨어져 있으면 생략 구분선을 넣습니다.
- * expanded면 모두 보여 줍니다.
+ * 상위권(1~3위)과 내 주변(내 앞뒤 한 명)만 보여 주고, 사이가 떨어져 있으면 생략 구분선을 넣습니다.
+ * (PLY-05-01 순위표: 1, 2, 3위, 구분선, 11, 12(나), 13위)
  */
 export function rankingTableItems(
   rows: PlayerRankingRow[],
   sort: RankingSort,
-  expanded: boolean,
 ): RankingTableItem[] {
   const sorted = sortRows(rows, sort);
-  if (expanded) return sorted.map((row) => ({ kind: "row", row }));
-
   const me = sorted.find((row) => row.isMe);
   const myRank = me ? rankOf(me, sort) : null;
   const visible = sorted.filter((row) => {
@@ -136,6 +84,19 @@ export function rankingTableItems(
   return items;
 }
 
+/** 이번 주 TOP 3. 포인트순 1~3위를 [2위, 1위, 3위] 시상대 순서로 돌려줍니다. 없는 자리는 null */
+export function podiumRows(rows: PlayerRankingRow[]) {
+  const top = sortRows(rows, "POINTS").slice(0, TOP_COUNT);
+  return [top[1] ?? null, top[0] ?? null, top[2] ?? null];
+}
+
+/** 이번 주가 끝나는 일요일까지 남은 날. 예: 목요일이면 "D-3", 일요일이면 "D-day" */
+export function weekEndDdayLabel(now = new Date()) {
+  const weekdayIndex = WEEKDAYS.indexOf(seoulDate(now).weekday);
+  const days = (7 - weekdayIndex) % 7;
+  return days === 0 ? "D-day" : `D-${days}`;
+}
+
 /** 바로 위 순위와의 포인트 차이. 1위면 null */
 export function pointsToNextRank(
   rows: PlayerRankingRow[],
@@ -145,7 +106,22 @@ export function pointsToNextRank(
   return above ? Math.max(above.points - me.points, 0) : null;
 }
 
+/** 승률. 승패 기록이 없으면 "0%" */
 export function winRateLabel(wins: number, losses: number) {
   const games = wins + losses;
-  return games === 0 ? "-" : `${Math.round((wins / games) * 100)}%`;
+  return games === 0 ? "0%" : `${Math.round((wins / games) * 100)}%`;
+}
+
+/** 순위 변동 표시. 올라가면 "▲1", 내려가면 "▼1", 그대로이거나 비교할 순위가 없으면 "–" */
+export function rankDelta(change: number | null): {
+  label: string;
+  direction: "up" | "down" | "none";
+} {
+  if (change !== null && change > 0) {
+    return { label: `▲${change}`, direction: "up" };
+  }
+  if (change !== null && change < 0) {
+    return { label: `▼${-change}`, direction: "down" };
+  }
+  return { label: "–", direction: "none" };
 }
