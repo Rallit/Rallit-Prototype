@@ -183,7 +183,7 @@ function ProposeForm({
   onClose,
 }: ProposeFormProps) {
   const navigate = useNavigate();
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [days] = useState(() =>
     upcomingSeoulDays(PROPOSAL_DAYS, new Date(now)),
   );
@@ -261,10 +261,23 @@ function ProposeForm({
 
   async function send() {
     if (!validation.ok || sending) return;
+    // 화면을 오래 열어 두었을 수 있어 보내는 시각으로 다시 검사합니다(시작 1시간 전 등).
+    const sentAt = Date.now();
+    const fresh = validateProposal(
+      sendable,
+      method,
+      scan !== null,
+      target.userId,
+      sentAt,
+    );
+    if (!fresh.ok) {
+      setNow(sentAt);
+      return;
+    }
     setSending(true);
     setSendError(null);
     try {
-      await sendProposal(validation.input);
+      await sendProposal(fresh.input);
       const state: SocialToastState & { back: BackTarget } = {
         toast: { message: `${target.nickname}님에게 경기를 제안했어요` },
         back: returnBack,

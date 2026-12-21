@@ -48,8 +48,10 @@ export function ProposalTargetCard({
           </p>
         </div>
       </div>
+      {/* 제안 화면을 기록에 남기지 않습니다. 프로필에서 다시 제안하면 앞의 제안 화면으로 돌아와 같은 제안을 또 보내게 되기 때문입니다. */}
       <Link
         to={profilePath}
+        replace
         aria-label={`${nickname} 프로필 보기`}
         className="-mr-unit-8 grid size-9 shrink-0 place-items-center"
       >

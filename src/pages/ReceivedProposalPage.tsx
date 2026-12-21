@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import courtPlaceholder from "../../assets/images/court-placeholder.png";
 import clockIcon from "../../assets/icons/clock.svg";
@@ -56,6 +56,9 @@ async function loadReceived(proposalId: string) {
     ) ?? null
   );
 }
+
+/** setTimeout이 받을 수 있는 가장 긴 시간(약 24일). 이보다 먼 기한은 화면을 다시 열 때 계산합니다. */
+const MAX_TIMER_MS = 2_147_000_000;
 
 const ACCEPT_NOTICE =
   "수락하면 바로 참여가 확정돼요.\n같은 시간대에 넣어 둔 신청은 자동으로 취소돼요.";
@@ -160,6 +163,21 @@ export default function ReceivedProposalPage() {
   }
 
   const proposal = resource.status === "ready" ? resource.data : null;
+  const closesAt =
+    proposal?.status === "PENDING" ? proposalClosesAt(proposal) : null;
+  const [, setDeadlineTick] = useState(0);
+
+  // 열어 둔 사이에 응답 기한이 지나면 다시 그려서 [수락하기]·[거절하기]를 끕니다.
+  useEffect(() => {
+    if (!closesAt) return;
+    const wait = new Date(closesAt).getTime() - Date.now();
+    if (wait <= 0 || wait > MAX_TIMER_MS) return;
+    const id = window.setTimeout(
+      () => setDeadlineTick((tick) => tick + 1),
+      wait + 500,
+    );
+    return () => window.clearTimeout(id);
+  }, [closesAt]);
 
   if (!proposal) {
     return (
