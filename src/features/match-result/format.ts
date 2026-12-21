@@ -35,11 +35,6 @@ export function formatGameTimeRange(startsAt: string, endsAt: string) {
   return `${seoulParts(startsAt).time} - ${seoulParts(endsAt).time}`;
 }
 
-/** "12.26(화) 19:00" */
-export function formatGameDateTime(iso: string) {
-  return `${formatGameDate(iso)} ${seoulParts(iso).time}`;
-}
-
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 

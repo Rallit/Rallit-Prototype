@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import forwardIcon from "../../assets/icons/forward-tertiary.svg";
 import { listMatchPlayers } from "@/apis/matches";
-import { getMatchResult } from "@/apis/matchResults";
-import type { MatchResultDetail } from "@/apis/matchResults.types";
+import { getMatchGames } from "@/apis/matchResults";
+import type { MatchGames } from "@/apis/matchResults.types";
 import type { MatchPlayer } from "@/apis/matches.types";
 import { getMyMatchPoints, getMyPastMatch } from "@/apis/my";
 import type { MatchHistoryItem, MyMatchPoints } from "@/apis/my.types";
@@ -21,18 +22,16 @@ import {
   isWinningOutcome,
   matchCardDetails,
   matchCardPrice,
-  myScoreLine,
   pointOutcomeLabel,
-  resultStatusLabel,
 } from "@/features/my/format";
-import { canEnterResult } from "@/features/my/history";
 import { MY_MATCHES_PATH } from "@/features/my/paths";
 import {
   matchDetailPath,
   matchManagePath,
-  resultConfirmPath,
   resultInputPath,
 } from "@/features/match/paths";
+import { confirmCountdown } from "@/features/match-result/format";
+import { playerRecords, recordMode } from "@/features/match-result/record";
 import { formatMatchDateTime, matchTypeLabels } from "@/features/player/format";
 import { playerProfilePath } from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
@@ -43,7 +42,7 @@ async function loadPastMatch(matchId: string, userId: string) {
     getMyPastMatch(matchId, userId),
     getMyMatchPoints(matchId, userId),
     // 결과를 읽지 못해도 나머지 정보는 보여 주고, 결과 칸에만 실패를 알립니다.
-    getMatchResult(matchId).then(
+    getMatchGames(matchId).then(
       (data) => ({ data, failed: false }),
       () => ({ data: null, failed: true }),
     ),
@@ -101,6 +100,7 @@ export default function PastMatchDetailPage() {
         {data?.match && (
           <>
             <ResultCard
+              userId={userId}
               match={data.match}
               points={data.points}
               result={data.result.data}
@@ -135,37 +135,70 @@ export default function PastMatchDetailPage() {
 }
 
 type ResultCardProps = {
+  userId: string;
   match: MatchHistoryItem;
   points: MyMatchPoints | null;
-  result: MatchResultDetail | null;
-  /** 결과를 읽지 못했는지. 이때는 결과 입력 버튼을 숨깁니다. */
+  result: MatchGames | null;
+  /** 결과를 읽지 못했는지. 이때는 결과 버튼을 숨깁니다. */
   resultFailed: boolean;
 };
 
+/** 내 게임 기록 한 줄: "게임 2승 1패", 기권·노쇼면 덧붙입니다. 기록이 없으면 null */
+function myGameLine(result: MatchGames, userId: string) {
+  const me = playerRecords(result).find((player) => player.userId === userId);
+  if (!me) return null;
+  const played = me.wins + me.losses > 0;
+  if (!played && !me.forfeit) return null;
+  const forfeit = me.forfeit ? (played ? " (기권)" : "노쇼") : "";
+  return played ? `게임 ${me.wins}승 ${me.losses}패${forfeit}` : forfeit;
+}
+
+/** 결과 상태 글자: 확정, 확정 중, "52시간 36분 후 확정돼요" */
+function resultStateLabel(result: MatchGames, now: number) {
+  const mode = recordMode(result, now);
+  if (mode.kind === "read-only") {
+    if (mode.reason === "confirming") return "확정 중";
+    return "확정";
+  }
+  if (mode.kind === "editable") return confirmCountdown(result.deadline, now);
+  return null;
+}
+
 function noPointsMessage(
   match: MatchHistoryItem,
-  result: MatchResultDetail | null,
   resultFailed: boolean,
-  needsResult: boolean,
+  hasRecord: boolean,
+  confirmed: boolean,
 ) {
   if (resultFailed)
     return "결과를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.";
-  if (needsResult) return "아직 결과가 입력되지 않았어요";
+  if (match.matchType === "RALLY") return "함께 친 매치예요";
+  if (!hasRecord) return "아직 결과가 기록되지 않았어요";
   if (match.matchType !== "RANKING") return "함께 친 매치예요";
-  return result
+  return confirmed
     ? "포인트가 아직 반영되지 않았어요"
-    : "결과가 입력되지 않은 매치예요";
+    : "결과가 확정되면 포인트가 반영돼요";
 }
 
-function ResultCard({ match, points, result, resultFailed }: ResultCardProps) {
+function ResultCard({
+  userId,
+  match,
+  points,
+  result,
+  resultFailed,
+}: ResultCardProps) {
   const navigate = useNavigate();
+  const [now] = useState(() => Date.now());
   const canceled = match.historyState === "CANCELED";
   // 정식으로 취소되지 않았지만 확정 2명 미만으로 끝나 열리지 않은 매치
   const unformed = canceled && match.matchState !== "CANCELED";
-  const statusLabel = result ? resultStatusLabel(result.status) : null;
-  const needsResult = !resultFailed && canEnterResult(match, result !== null);
-  const awaitingConfirmation =
-    result !== null && result.status === "PENDING_CONFIRMATION";
+  const mode = result ? recordMode(result, now) : null;
+  const hasRecord =
+    result !== null &&
+    (result.games.length > 0 || result.forfeitIds.length > 0);
+  const gameLine = result ? myGameLine(result, userId) : null;
+  const stateLabel = result && hasRecord ? resultStateLabel(result, now) : null;
+  const editable = mode?.kind === "editable";
 
   return (
     <section
@@ -223,18 +256,22 @@ function ResultCard({ match, points, result, resultFailed }: ResultCardProps) {
             </div>
           ) : (
             <p className="typography-body-regular m-0 text-fg-neutral-secondary">
-              {noPointsMessage(match, result, resultFailed, needsResult)}
+              {noPointsMessage(
+                match,
+                resultFailed,
+                hasRecord,
+                Boolean(result?.confirmedAt),
+              )}
             </p>
           )}
-          {result && (
+          {(gameLine || stateLabel) && (
             <div className="flex items-center justify-between gap-medium">
               <span className="typography-label-r-regular text-fg-neutral-secondary">
-                스코어 {myScoreLine(result)}
-                {result.isRetired ? " (기권)" : ""}
+                {gameLine}
               </span>
-              {statusLabel && (
+              {stateLabel && (
                 <span className="typography-label-r-medium text-fg-neutral-tertiary">
-                  {statusLabel}
+                  {stateLabel}
                 </span>
               )}
             </div>
@@ -242,23 +279,23 @@ function ResultCard({ match, points, result, resultFailed }: ResultCardProps) {
         </div>
       )}
 
-      {needsResult && (
+      {!canceled && editable && !hasRecord && (
         <ActionButton
           size="M"
           fullWidth
           onClick={() => void navigate(resultInputPath(match.id))}
         >
-          결과 입력하기
+          결과 기록하기
         </ActionButton>
       )}
-      {awaitingConfirmation && (
+      {!canceled && hasRecord && mode?.kind !== "blocked" && (
         <ActionButton
           variant="tertiary"
           size="S"
           fullWidth
-          onClick={() => void navigate(resultConfirmPath(match.id))}
+          onClick={() => void navigate(resultInputPath(match.id))}
         >
-          결과 확인하기
+          {editable ? "결과 확인하기" : "결과 보기"}
         </ActionButton>
       )}
     </section>

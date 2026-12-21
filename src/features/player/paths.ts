@@ -1,5 +1,4 @@
 import { SERVICE_HOME_PATH } from "@/features/auth/paths";
-import type { ProposeReturnState } from "@/features/social/navigation";
 
 // 하단 탭 4개(홈 / 플레이어 / 매치 현황 / 마이)와 플레이어 탭 안의 화면 경로입니다.
 
@@ -37,22 +36,6 @@ export function proposePath(userId: string, options?: { ranking?: boolean }) {
 
 export function receivedProposalPath(proposalId: string) {
   return `/proposals/${proposalId}`;
-}
-
-/**
- * [경기 제안]을 눌렀을 때 갈 곳입니다. 제안 전 프로필 완성 확인은 없어졌습니다(PLY-04 폐기).
- * 첫 인자는 예전 호출과 맞추려고 남겨 두었고 쓰지 않습니다.
- * returnTo에 지금 화면 경로를 넘기면, 제안을 보낸 뒤 그 화면으로 돌아가 토스트를 띄웁니다.
- */
-export function proposeEntry(
-  _myProfileCompleted: boolean,
-  targetUserId: string,
-  options?: { ranking?: boolean; returnTo?: string },
-): { to: string; state?: ProposeReturnState } {
-  return {
-    to: proposePath(targetUserId, options),
-    state: options?.returnTo ? { returnTo: options.returnTo } : undefined,
-  };
 }
 
 /** 소셜 화면으로 돌아가며 띄울 토스트. to가 있으면 토스트를 눌러 그 경로로 갑니다. */

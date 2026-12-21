@@ -154,19 +154,3 @@ export type MatchResultDetail = {
   myTeam: ResultTeam | null;
   dispute: ResultDispute | null;
 };
-
-/** "확인되면 +4P 받아요" 미리보기 */
-export type PointPreview = {
-  outcome: PointOutcome;
-  basePoints: number;
-  upsetBonus: number;
-  points: number;
-  /** 같은 상대와 이번 시즌 3경기를 넘어 포인트가 없는 경우 */
-  capped: boolean;
-  /** 이변 보너스 기준: 순위 또는 NTRP */
-  bonusBasis: "RANK" | "NTRP" | null;
-  myRank: number | null;
-  opponentRank: number | null;
-  myNtrp: number | null;
-  opponentNtrp: number | null;
-};

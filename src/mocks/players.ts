@@ -1,6 +1,5 @@
 import type {
   PlayerProfile,
-  PlayerRecentMatch,
   PlayerStats,
   ProposalPlayer,
   RecentPartner,
@@ -127,31 +126,4 @@ export function mockPlayerStats(userId: string): PlayerStats {
     reviewCount: 12,
     reviewTagCounts: { PUNCTUAL: 7, LONG_RALLY: 5, GOOD_MANNERS: 4 },
   };
-}
-
-export function mockPlayerRecentMatches(): PlayerRecentMatch[] {
-  return [
-    {
-      matchId: "mock-recent-1",
-      playedAt: hoursFromNow(-72),
-      matchType: "RANKING",
-      format: "SINGLES",
-      outcome: "WIN",
-      myGames: [6],
-      opponentGames: [4],
-      opponentNicknames: ["지우"],
-      participantCount: 2,
-    },
-    {
-      matchId: "mock-recent-2",
-      playedAt: hoursFromNow(-200),
-      matchType: "GENERAL",
-      format: "DOUBLES",
-      outcome: "PARTICIPATION",
-      myGames: null,
-      opponentGames: null,
-      opponentNicknames: [],
-      participantCount: 4,
-    },
-  ];
 }

@@ -4,7 +4,6 @@ import type {
   MatchFormat,
 } from "@/apis/matches.types";
 import type { SocialProvider } from "@/apis/auth.types";
-import type { MatchResultDetail } from "@/apis/matchResults.types";
 import type { MatchHistoryItem, MyMatchPoints } from "@/apis/my.types";
 import type { AgeGroup, Gender, Ntrp } from "@/apis/onboarding.types";
 import type { TimeSlot } from "@/apis/players.types";
@@ -198,28 +197,6 @@ export function pointOutcomeLabel(points: MyMatchPoints) {
 /** 이긴 결과인지 (결과 글자를 강조색으로 보여 줍니다) */
 export function isWinningOutcome(points: MyMatchPoints) {
   return points.outcome === "WIN" || points.outcome === "RETIRE_WIN";
-}
-
-const resultStatusLabels: Record<string, string> = {
-  PENDING_CONFIRMATION: "확인 대기",
-  CONFIRMED: "확정",
-  DISPUTED: "수정 요청 중",
-  ADMIN_REVIEW: "운영진 확인 중",
-  VOIDED: "무효",
-};
-
-/** 경기 결과 상태 글자. 모르는 값이면 null */
-export function resultStatusLabel(status: string) {
-  return resultStatusLabels[status] ?? null;
-}
-
-/** 내 팀 점수를 앞에 둔 스코어. 예: "6:4", "6:4, 3:6" */
-export function myScoreLine(result: MatchResultDetail) {
-  const mine = result.myTeam === "B" ? result.teamBGames : result.teamAGames;
-  const theirs = result.myTeam === "B" ? result.teamAGames : result.teamBGames;
-  return mine
-    .map((games, index) => `${games}:${theirs[index] ?? 0}`)
-    .join(", ");
 }
 
 /** "+4P", "-3P", "0P" */

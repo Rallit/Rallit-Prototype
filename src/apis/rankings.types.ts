@@ -28,29 +28,3 @@ export type PlayerRankingRow = {
   periodStart: string;
   periodEnd: string;
 };
-
-/** 랭킹 변화 화면: 한 경기로 받은 포인트와 그 주의 반영 전후 순위 */
-export type RankingChange = {
-  matchId: string;
-  outcome: PointOutcome;
-  basePoints: number;
-  upsetBonus: number;
-  points: number;
-  capped: boolean;
-  bonusBasis: "RANK" | "NTRP" | null;
-  /** 이변 보너스 계산에 쓴 상대 순위(복식은 평균). 경기 날 기준 */
-  opponentRankAtMatch: number | null;
-  opponentNtrpAtMatch: number | null;
-  opponentNicknames: string[];
-  myGames: number[] | null;
-  opponentGames: number[] | null;
-  /** 그 경기가 있는 주 */
-  periodStart: string;
-  periodEnd: string;
-  pointsBefore: number;
-  pointsAfter: number;
-  /** 이 경기 전에 그 주 기록이 없었으면 null */
-  rankBefore: number | null;
-  rankAfter: number | null;
-  matchesInPeriod: number;
-};

@@ -1,6 +1,5 @@
 import type { MatchFormat, MatchType } from "@/apis/matches.types";
 import type { ReviewTag, TimeSlot } from "@/apis/players.types";
-import type { ProposalStatus } from "@/apis/proposals.types";
 
 // 플레이어 탭 화면에 보여 줄 글자를 만드는 함수입니다.
 // 날짜와 시각은 사용자의 기기 시간대와 상관없이 서울 시간으로 보여 줍니다.
@@ -106,14 +105,6 @@ export function firstWithRest(values: string[]) {
     : `${values[0]} 외 ${values.length - 1}`;
 }
 
-/** 세트 스코어. 1세트면 "6 : 4", 여러 세트면 "6:4, 6:3" */
-export function formatScore(myGames: number[], opponentGames: number[]) {
-  if (myGames.length === 1) return `${myGames[0]} : ${opponentGames[0]}`;
-  return myGames
-    .map((games, index) => `${games}:${opponentGames[index]}`)
-    .join(", ");
-}
-
 export const matchFormatLabels: Record<MatchFormat, string> = {
   SINGLES: "단식",
   RALLY: "랠리",
@@ -141,14 +132,6 @@ export const reviewTagLabels: Record<ReviewTag, string> = {
   SIMILAR_LEVEL: "실력이 비슷해요",
   KIND_TEACHER: "친절하게 알려줘요",
   FUN_TO_PLAY: "같이 치면 재밌어요",
-};
-
-export const proposalStatusLabels: Record<ProposalStatus, string> = {
-  PENDING: "응답 대기",
-  ACCEPTED: "수락됨",
-  REJECTED: "거절됨",
-  EXPIRED: "기한 만료",
-  CANCELED: "취소됨",
 };
 
 export function errorMessage(error: unknown) {
@@ -217,12 +200,6 @@ export function formatTimeRange(startsAt: string, endsAt: string) {
     return minute === 0 ? `${hour}시` : `${hour}시 ${minute}분`;
   };
   return `${label(startsAt)}-${label(endsAt)}`;
-}
-
-/** "12.3 (목)" */
-export function formatDateLabel(iso: string) {
-  const { month, day, weekday } = seoulParts(new Date(iso));
-  return `${month}.${day} (${weekday})`;
 }
 
 /** 서울 날짜의 연·월·일·요일 (기간 계산용) */

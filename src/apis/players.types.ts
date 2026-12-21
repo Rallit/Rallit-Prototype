@@ -1,9 +1,8 @@
 // 플레이어 공개 프로필, 추천, 후기 타입입니다. DB와의 변환은 players.ts에서 합니다.
 // 다른 사용자에게 보이는 정보만 담습니다. 이메일은 여기에 없습니다.
 // 성별·연령대는 동성 매치와 선호 나이대를 가리려고 공개 프로필에도 둡니다.
-import type { MatchFormat, MatchType } from "./matches.types";
+import type { MatchFormat } from "./matches.types";
 import type { AgeGroup, Gender, Ntrp } from "./onboarding.types";
-import type { PointOutcome } from "./rankings.types";
 
 /** 선호 시간대: 평일 오전, 평일 오후, 주말 오전, 주말 오후 */
 export type TimeSlot =
@@ -44,14 +43,6 @@ export type PlayerProfile = {
   ageGroup: AgeGroup | null;
   /** 동성끼리만 매칭 */
   sameGenderOnly: boolean;
-};
-
-/** 프로필 완성 화면에서 저장하는 값입니다. NTRP는 온보딩 값을 그대로 씁니다. */
-export type PlayerProfileInput = {
-  activityDistricts: string[];
-  preferredTimeSlots: TimeSlot[];
-  preferredFormats: MatchFormat[];
-  acceptsProposals: boolean;
 };
 
 /**
@@ -117,30 +108,4 @@ export type PlayerStats = {
   reviewCount: number;
   /** 태그별 받은 횟수 */
   reviewTagCounts: Partial<Record<ReviewTag, number>>;
-};
-
-/** 플레이어 프로필의 최근 경기 한 줄입니다. 점수는 그 플레이어 기준입니다. */
-export type PlayerRecentMatch = {
-  matchId: string;
-  playedAt: string;
-  matchType: MatchType;
-  format: MatchFormat;
-  /** 랭킹 매치는 승패, 일반·랠리 매치는 PARTICIPATION(완료) */
-  outcome: PointOutcome;
-  myGames: number[] | null;
-  opponentGames: number[] | null;
-  opponentNicknames: string[];
-  participantCount: number;
-};
-
-/** 체험용 데이터 채우기 결과 */
-export type DemoActivitySummary = {
-  receivedProposals: number;
-  sentProposals: number;
-  thisWeekRankingMatch: boolean;
-  resultInput: number;
-  resultConfirm: number;
-  resultCorrection: number;
-  paymentPending: number;
-  pendingApplications: number;
 };

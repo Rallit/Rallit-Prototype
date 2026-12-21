@@ -341,16 +341,3 @@ export async function undoRejectProposal(proposalId: string): Promise<void> {
   });
   if (error) throw error;
 }
-
-/** 거절·만료된 제안을 내 목록에서 지웁니다(X). 상대에게는 알리지 않습니다. */
-export async function hideProposal(proposalId: string): Promise<void> {
-  if (!supabase) {
-    mockList = mockList.filter((proposal) => proposal.id !== proposalId);
-    return;
-  }
-
-  const { error } = await supabase.rpc("hide_match_proposal", {
-    p_proposal_id: proposalId,
-  });
-  if (error) throw error;
-}

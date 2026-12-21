@@ -34,11 +34,6 @@ export const matchStateLabels: Record<MatchState, string> = {
   CANCELED: "취소",
 };
 
-/** 매치 카드의 상태 이름: 모집중, 매치 확정, 모집 마감, 종료, 취소 */
-export function matchStateLabel(match: MatchCard) {
-  return matchStateLabels[match.matchState];
-}
-
 /** 인원 표시 "2/4" (확정 인원/정원) */
 export function headcountLabel(match: MatchCard) {
   return `${match.confirmedCount}/${match.capacity}`;

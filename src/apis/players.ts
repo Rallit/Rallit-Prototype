@@ -1,26 +1,21 @@
 import { supabase } from "@/lib/supabase";
 import {
   mockPlayerProfiles,
-  mockPlayerRecentMatches,
   mockPlayerStats,
   mockProposalPlayers,
   mockRecentPartners,
 } from "@/mocks/players";
-import type { MatchFormat, MatchType } from "./matches.types";
+import type { MatchFormat } from "./matches.types";
 import type { AgeGroup, Gender, Ntrp } from "./onboarding.types";
 import type {
-  DemoActivitySummary,
   PlayerProfile,
   PlayerPreferencesInput,
-  PlayerProfileInput,
-  PlayerRecentMatch,
   PlayerStats,
   ProposalPlayer,
   RecentPartner,
   ReviewTag,
   TimeSlot,
 } from "./players.types";
-import type { PointOutcome } from "./rankings.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
 // 다른 사용자에게는 공개 프로필(player_profiles)만 보입니다. 이메일은 오지 않습니다.
@@ -88,29 +83,6 @@ type PlayerStatsRow = {
   review_tag_counts: Partial<Record<ReviewTag, number>>;
 };
 
-type PlayerRecentMatchRow = {
-  match_id: string;
-  played_at: string;
-  match_type: MatchType;
-  format: MatchFormat;
-  outcome: PointOutcome;
-  my_games: number[] | null;
-  opponent_games: number[] | null;
-  opponent_nicknames: string[] | null;
-  participant_count: number;
-};
-
-type DemoActivityRow = {
-  received_proposals: number;
-  sent_proposals: number;
-  this_week_ranking_match: boolean;
-  result_input: number;
-  result_confirm: number;
-  result_correction: number;
-  payment_pending: number;
-  pending_applications: number;
-};
-
 /** "2024-03-01" -> "2024-03" */
 function toYearMonth(date: string | null) {
   return date ? date.slice(0, 7) : null;
@@ -135,15 +107,6 @@ function toPlayerProfile(row: PlayerProfileRow): PlayerProfile {
 }
 
 let mockProfiles = [...mockPlayerProfiles];
-let mockDemoCreated = false;
-
-/**
- * 목 모드에서 체험용 데이터를 채웠는지. 채우기 전에는 받은 제안·보낸 제안·최근 함께 친 사람이
- * 비어 있어 소셜 첫 진입 화면을 볼 수 있습니다. (proposals.ts가 함께 씁니다)
- */
-export function hasMockDemoActivity() {
-  return mockDemoCreated;
-}
 
 /** 플레이어 공개 프로필. 로그인한 본인의 프로필도 이 함수로 읽습니다. */
 export async function getPlayerProfile(
@@ -160,37 +123,6 @@ export async function getPlayerProfile(
     .maybeSingle<PlayerProfileRow>();
   if (error) throw error;
   return data ? toPlayerProfile(data) : null;
-}
-
-/** 프로필 완성 화면의 [완료]. 처음 저장하면 소셜 첫 화면의 배너가 사라집니다. */
-export async function savePlayerProfile(
-  input: PlayerProfileInput,
-  userId: string,
-): Promise<PlayerProfile> {
-  if (!supabase) {
-    const current = mockProfiles.find((player) => player.userId === userId);
-    if (!current) throw new Error("프로필을 찾지 못했어요.");
-    const saved: PlayerProfile = {
-      ...current,
-      ...input,
-      profileCompleted: true,
-    };
-    mockProfiles = mockProfiles.map((player) =>
-      player.userId === userId ? saved : player,
-    );
-    return saved;
-  }
-
-  const { data, error } = await supabase
-    .rpc("save_player_profile", {
-      p_activity_districts: input.activityDistricts,
-      p_preferred_time_slots: input.preferredTimeSlots,
-      p_preferred_formats: input.preferredFormats,
-      p_accepts_proposals: input.acceptsProposals,
-    })
-    .single<PlayerProfileRow>();
-  if (error) throw error;
-  return toPlayerProfile(data);
 }
 
 /**
@@ -299,77 +231,5 @@ export async function getPlayerStats(
     myLossesAgainst: data.my_losses_against,
     reviewCount: data.review_count,
     reviewTagCounts: data.review_tag_counts,
-  };
-}
-
-/** 플레이어 프로필의 최근 경기 (기본 3개, 최대 20개) */
-export async function getPlayerRecentMatches(
-  userId: string,
-  limit = 3,
-): Promise<PlayerRecentMatch[]> {
-  if (!supabase) return mockPlayerRecentMatches().slice(0, limit);
-
-  const { data, error } = await supabase.rpc("get_player_recent_matches", {
-    p_user_id: userId,
-    p_limit: limit,
-  });
-  if (error) throw error;
-  return (data as PlayerRecentMatchRow[]).map((row) => ({
-    matchId: row.match_id,
-    playedAt: row.played_at,
-    matchType: row.match_type,
-    format: row.format,
-    outcome: row.outcome,
-    myGames: row.my_games,
-    opponentGames: row.opponent_games,
-    opponentNicknames: row.opponent_nicknames ?? [],
-    participantCount: row.participant_count,
-  }));
-}
-
-/** 체험용 데이터를 이미 만들었는지. true면 '체험용 데이터 채우기' 버튼을 숨깁니다. */
-export async function hasDemoActivity(userId: string): Promise<boolean> {
-  if (!supabase) return mockDemoCreated;
-
-  const { data, error } = await supabase
-    .from("demo_activity_runs")
-    .select("user_id")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error) throw error;
-  return data !== null;
-}
-
-/**
- * 체험용 데이터 채우기: 로그인한 본인에게 받은 제안, 보낸 제안, 끝난 경기, 결과 입력·확인·수정 요청,
- * 입금 대기, 수락 대기, 랭킹 기록을 만듭니다. 한 사람에게 한 번만 만들 수 있습니다.
- */
-export async function createMyDemoActivity(): Promise<DemoActivitySummary> {
-  if (!supabase) {
-    mockDemoCreated = true;
-    return {
-      receivedProposals: 1,
-      sentProposals: 3,
-      thisWeekRankingMatch: true,
-      resultInput: 1,
-      resultConfirm: 1,
-      resultCorrection: 1,
-      paymentPending: 1,
-      pendingApplications: 2,
-    };
-  }
-
-  const { data, error } = await supabase.rpc("create_my_demo_activity");
-  if (error) throw error;
-  const row = data as DemoActivityRow;
-  return {
-    receivedProposals: row.received_proposals,
-    sentProposals: row.sent_proposals,
-    thisWeekRankingMatch: row.this_week_ranking_match,
-    resultInput: row.result_input,
-    resultConfirm: row.result_confirm,
-    resultCorrection: row.result_correction,
-    paymentPending: row.payment_pending,
-    pendingApplications: row.pending_applications,
   };
 }

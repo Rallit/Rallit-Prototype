@@ -55,26 +55,3 @@ export function historyItemPath(match: MatchHistoryItem) {
     ? matchManagePath(match.id)
     : myMatchDetailPath(match.id);
 }
-
-/** 결과 입력 기한: 경기가 끝나고 72시간 (회의 결정, MCH-05) */
-export const RESULT_WINDOW_HOURS = 72;
-
-/**
- * 지난 매치 상세에서 [결과 입력하기]를 보여 줄지.
- * 끝난 랭킹 매치에 내가 확정 참가했고, 정원이 모두 확정됐고, 72시간 안이고, 결과가 아직 없을 때입니다.
- */
-export function canEnterResult(
-  match: MatchHistoryItem,
-  hasResult: boolean,
-  now = new Date(),
-) {
-  return (
-    match.historyState === "FINISHED" &&
-    match.matchType === "RANKING" &&
-    match.myStatus === "CONFIRMED" &&
-    match.confirmedCount >= match.capacity &&
-    now.getTime() <
-      new Date(match.endsAt).getTime() + RESULT_WINDOW_HOURS * 3_600_000 &&
-    !hasResult
-  );
-}

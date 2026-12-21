@@ -49,10 +49,6 @@ export function resultConfirmPath(matchId: string) {
   return `${MATCH_STATUS_PATH}/${matchId}/confirm`;
 }
 
-export function resultDisputePath(matchId: string) {
-  return `${MATCH_STATUS_PATH}/${matchId}/dispute`;
-}
-
 export function resultCorrectionPath(matchId: string) {
   return `${MATCH_STATUS_PATH}/${matchId}/correction`;
 }

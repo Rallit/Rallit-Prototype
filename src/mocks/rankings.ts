@@ -1,7 +1,6 @@
 import type {
   PlayerRankingPeriod,
   PlayerRankingRow,
-  RankingChange,
 } from "@/apis/rankings.types";
 
 // 플레이어 탭 랭킹: Supabase가 없을 때 순위표가 한 번 그려질 정도의 최소 목 데이터입니다.
@@ -104,29 +103,4 @@ export function mockPlayerRanking(
     periodStart: start.toISOString(),
     periodEnd: end.toISOString(),
   }));
-}
-
-export function mockRankingChange(matchId: string): RankingChange {
-  const { start, end } = periodBounds("WEEK", 0);
-  return {
-    matchId,
-    outcome: "WIN",
-    basePoints: 3,
-    upsetBonus: 1,
-    points: 4,
-    capped: false,
-    bonusBasis: "RANK",
-    opponentRankAtMatch: 9,
-    opponentNtrpAtMatch: 3,
-    opponentNicknames: ["지우"],
-    myGames: [6],
-    opponentGames: [4],
-    periodStart: start.toISOString(),
-    periodEnd: end.toISOString(),
-    pointsBefore: 3,
-    pointsAfter: 7,
-    rankBefore: 15,
-    rankAfter: 12,
-    matchesInPeriod: 3,
-  };
 }
