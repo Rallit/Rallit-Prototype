@@ -2,7 +2,7 @@ import type { MatchFormat } from "@/apis/matches.types";
 import type { ProposalPlayer, TimeSlot } from "@/apis/players.types";
 
 // 매치 열기 완료 화면(HOME-04-03)의 추천 게스트입니다.
-// 경기 제안을 받는 플레이어 가운데, 코트가 있는 구에서 활동하거나 매치 시간대를 선호하는 사람을 먼저 보여 줍니다.
+// 경기 제안을 받는 플레이어 가운데(모집 조건에 맞는 사람만, 화면에서 거릅니다), 코트가 있는 구에서 활동하거나 매치 시간대를 선호하는 사람을 먼저 보여 줍니다.
 
 const SEOUL_OFFSET_MS = 9 * 3_600_000;
 

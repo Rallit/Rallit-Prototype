@@ -223,7 +223,7 @@ export default function SettingsPage() {
           공개 모집 매치는 호스트가 신청을 수락하면 확정돼요. 경기 제안은 상대가
           수락하면 확정돼요.
         </GuideItem>
-        <GuideItem title="결과 입력">
+        <GuideItem title="결과 기록">
           랭킹 매치가 끝나면 참가자 누구나 72시간 안에 결과를 입력하고 고칠 수
           있어요. 72시간이 지나면 마지막 결과로 자동 확정돼요.
         </GuideItem>

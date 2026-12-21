@@ -79,7 +79,7 @@ export function ProposalSheet({
       </button>
 
       <div inert={!expanded} className="flex flex-col">
-        <div className="flex flex-col gap-large px-inset-large pt-inset-small pb-inset-extra-large">
+        <div className="flex flex-col gap-large px-inset-large py-inset-extra-large">
           <div className="flex items-center gap-medium">
             <Profile size="M" />
             <div className="flex min-w-0 flex-col gap-micro">

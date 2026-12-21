@@ -79,14 +79,14 @@ export function ReceivedProposalCard({
         <div className="flex min-w-0 items-center gap-small">
           <span className="flex min-w-0 items-center gap-micro">
             <img src={locationIcon} alt="" className="block size-4 shrink-0" />
-            <span className="typography-caption-r-medium truncate text-fg-neutral-secondary">
+            <span className="typography-label-r-regular truncate text-fg-neutral-tertiary">
               {proposal.courtName}
             </span>
           </span>
           {details.map((detail) => (
             <span key={detail} className="flex shrink-0 items-center gap-small">
               <Divider orientation="vertical" length={16} className="h-3!" />
-              <span className="typography-caption-r-medium text-fg-neutral-secondary">
+              <span className="typography-label-r-regular text-fg-neutral-tertiary">
                 {detail}
               </span>
             </span>
@@ -108,7 +108,7 @@ export function ReceivedProposalCard({
           {hidden > 0 && (
             <span
               aria-hidden="true"
-              className="typography-caption-r-medium text-fg-neutral-tertiary"
+              className="typography-label-r-regular text-fg-neutral-tertiary"
             >
               +{hidden}
             </span>

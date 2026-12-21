@@ -11,6 +11,7 @@ import type {
   PlayerProfile,
   PlayerPreferencesInput,
   PlayerStats,
+  ProposalGuest,
   ProposalPlayer,
   RecentPartner,
   ReviewTag,
@@ -186,6 +187,46 @@ export async function listProposalPlayers(): Promise<ProposalPlayer[]> {
     sameArea: row.same_area,
     timeMatch: row.time_match,
   }));
+}
+
+/** 추천 게스트 후보: 경기 제안을 받는 플레이어와 그 성별·연령대(공개 프로필) */
+export async function listProposalGuests(): Promise<ProposalGuest[]> {
+  const players = await listProposalPlayers();
+  if (!supabase) {
+    return players.map((player) => {
+      const profile = mockProfiles.find(
+        (item) => item.userId === player.userId,
+      );
+      return {
+        ...player,
+        gender: profile?.gender ?? null,
+        ageGroup: profile?.ageGroup ?? null,
+      };
+    });
+  }
+  if (players.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("player_profiles")
+    .select("user_id, gender, age_group")
+    .in(
+      "user_id",
+      players.map((player) => player.userId),
+    );
+  if (error) throw error;
+  const rows = (data ?? []) as Pick<
+    PlayerProfileRow,
+    "user_id" | "gender" | "age_group"
+  >[];
+  const byId = new Map(rows.map((row) => [row.user_id, row]));
+  return players.map((player) => {
+    const row = byId.get(player.userId);
+    return {
+      ...player,
+      gender: row?.gender ?? null,
+      ageGroup: row?.age_group ?? null,
+    };
+  });
 }
 
 /** 최근 함께한 사람: 내가 최근 진행한 3개 매치의 다른 참가자. 최근에 친 순입니다. */

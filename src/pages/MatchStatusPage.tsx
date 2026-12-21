@@ -6,11 +6,11 @@ import { NoticeCard } from "@/components/common/NoticeCard";
 import { PageToast, type PageToastState } from "@/components/common/PageToast";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { TabLayout } from "@/components/common/TabLayout";
+import { MatchDaySelector } from "@/components/match/MatchDaySelector";
 import { MyMatchCard } from "@/components/match/MyMatchCard";
 import { ResultTaskCard } from "@/components/match/ResultTaskCard";
 import { WaitingSummaryCard } from "@/components/match/WaitingSummaryCard";
 import { Checkbox } from "@/design-system/Checkbox";
-import { DaySelector } from "@/design-system/DaySelector";
 import { FilterChip } from "@/design-system/FilterChip";
 import {
   MATCH_WAITING_PATH,
@@ -108,8 +108,7 @@ export default function MatchStatusPage() {
 
         {data && (
           <div className="flex flex-col gap-large">
-            <DaySelector
-              className="shadow-toast"
+            <MatchDaySelector
               monthLabel={`${visibleMonth.year}년 ${visibleMonth.month}월`}
               days={days.map((day) => ({
                 id: day.id,

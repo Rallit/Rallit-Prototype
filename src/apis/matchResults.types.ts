@@ -94,7 +94,7 @@ export type ResultTeam = "A" | "B";
 export type ResultTaskKind = "INPUT" | "CONFIRM" | "CORRECTION";
 
 /**
- * 매치 현황 상단 '결과 입력 필요'·'결과 확인 요청' 카드 한 장입니다.
+ * 매치 현황 상단 '결과 기록 필요'·'결과 확인 요청' 카드 한 장입니다.
  * 경기가 끝나고 72시간 안이고 아직 확정되지 않은 경기입니다(ResultTaskKind 참고).
  */
 export type ResultTask = {

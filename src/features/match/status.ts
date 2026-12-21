@@ -253,7 +253,7 @@ function endedTitle(match: MyMatch) {
 /** 호스트가 매치를 취소했을 때의 안내. 참가 확정이었으면 마이의 지난 매치에 남습니다. */
 export function hostCanceledDescription(match: MyMatch) {
   return match.myStatus === "CONFIRMED" || match.myStatus === "PAYMENT_PENDING"
-    ? "이 매치는 이제 마이페이지에서 확인할 수 있어요."
+    ? "취소된 매치는 마이페이지에서 확인할 수 있어요."
     : "다른 매치를 찾아 신청해 보세요.";
 }
 
@@ -390,7 +390,7 @@ export const resultTaskCopy: Record<
   ResultTask["task"],
   { title: string; action: string; deadline: string }
 > = {
-  INPUT: { title: "결과 입력 필요", action: "결과 입력", deadline: "입력" },
+  INPUT: { title: "결과 기록 필요", action: "결과 기록하기", deadline: "기록" },
   CONFIRM: { title: "결과 확인 요청", action: "결과 확인", deadline: "확인" },
   CORRECTION: {
     title: "결과 수정 요청",

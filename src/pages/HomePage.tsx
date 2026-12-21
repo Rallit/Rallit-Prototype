@@ -286,7 +286,7 @@ export default function HomePage() {
         </section>
       </div>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(87px+env(safe-area-inset-bottom,0px))] z-10 mx-auto flex w-full max-w-[480px] justify-end px-unit-16">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(87px+env(safe-area-inset-bottom,0px))] z-10 mx-auto box-border flex w-full max-w-[480px] justify-end px-unit-16">
         <FAB
           label="매치 열기"
           className="pointer-events-auto"

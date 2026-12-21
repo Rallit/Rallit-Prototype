@@ -11,20 +11,18 @@ export const underfilledOptions: { value: UnderfilledChoice; label: string }[] =
     { value: "PROCEED", label: "지금 인원으로 진행" },
   ];
 
-/** 경기 결과를 낼 수 있는 최소 인원입니다. 복식 4명, 단식·랠리 2명(DB의 private.capacity_for와 같습니다). */
-export function minPlayers(format: MatchFormat) {
-  return format === "DOUBLES" || format === "MIXED_DOUBLES" ? 4 : 2;
-}
+/** '지금 인원으로 진행'에 필요한 확정 인원(호스트 포함). DB public.decide_underfilled_match와 같습니다. */
+export const PROCEED_MIN_PLAYERS = 2;
 
 /**
- * 고를 수 있는 선택지입니다. 확정 인원이 경기 최소 인원보다 적으면
- * '지금 인원으로 진행'을 빼서 결과를 낼 수 없는 매치가 확정되지 않게 합니다.
+ * 고를 수 있는 선택지입니다. 확정 인원이 2명보다 적으면
+ * '지금 인원으로 진행'을 빼서 혼자 남은 매치가 확정되지 않게 합니다.
  */
 export function availableUnderfilledOptions(match: {
   format: MatchFormat;
   confirmedCount: number;
 }) {
-  const canProceed = match.confirmedCount >= minPlayers(match.format);
+  const canProceed = match.confirmedCount >= PROCEED_MIN_PLAYERS;
   return underfilledOptions.filter(
     (option) => option.value !== "PROCEED" || canProceed,
   );

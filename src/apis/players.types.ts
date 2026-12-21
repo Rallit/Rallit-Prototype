@@ -76,6 +76,10 @@ export type ProposalPlayer = {
   timeMatch: boolean;
 };
 
+/** 매치 열기 완료 화면의 추천 게스트 후보: 모집 조건(성별, 나이대)을 보려고 공개 프로필의 성별·연령대를 더합니다. */
+export type ProposalGuest = ProposalPlayer &
+  Pick<PlayerProfile, "gender" | "ageGroup">;
+
 /** 최근 함께한 사람: 내가 최근 진행한 3개 매치의 다른 참가자 */
 export type RecentPartner = {
   userId: string;

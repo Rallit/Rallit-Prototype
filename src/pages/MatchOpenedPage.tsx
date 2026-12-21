@@ -3,7 +3,7 @@ import closeIcon from "../../assets/icons/sheet-close.svg";
 import graphic from "../../assets/images/match-request-placeholder.png";
 import { getOpenedMatch } from "@/apis/matchCreate";
 import type { MatchCard } from "@/apis/matches.types";
-import { listProposalPlayers } from "@/apis/players";
+import { listProposalGuests } from "@/apis/players";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { GuestCard } from "@/components/match-create/GuestCard";
 import { BottomCTA } from "@/design-system/BottomCTA";
@@ -12,6 +12,7 @@ import { PageLayout } from "@/design-system/PageLayout";
 import { SummaryBox } from "@/design-system/SummaryBox";
 import { SERVICE_HOME_PATH } from "@/features/auth/paths";
 import { recommendGuests } from "@/features/match-create/guests";
+import { ineligibleReason } from "@/features/match-detail/eligibility";
 import {
   formatSummaryDate,
   formatSummaryTime,
@@ -111,7 +112,7 @@ function RecommendedGuests({ match }: { match: MatchCard }) {
     authState.status === "authenticated" ? authState.user.id : null;
   const [players, reloadPlayers] = useAsyncResource(
     `opened-match-guests:${match.id}`,
-    listProposalPlayers,
+    listProposalGuests,
   );
 
   if (players.status === "loading") {
@@ -134,8 +135,12 @@ function RecommendedGuests({ match }: { match: MatchCard }) {
   }
 
   const guests = recommendGuests(
+    // 모집 조건(동성만, 성별 모집 인원, 선호 나이대, 권장 NTRP)에 맞아 신청할 수 있는 사람만 추천합니다.
     players.data.filter(
-      (player) => player.userId !== myUserId && player.userId !== match.hostId,
+      (player) =>
+        player.userId !== myUserId &&
+        player.userId !== match.hostId &&
+        ineligibleReason(match, player) === null,
     ),
     {
       courtDistrict: match.courtDistrict,

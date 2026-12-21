@@ -15,7 +15,7 @@ type ResultTaskCardProps = {
   onAction: () => void;
 };
 
-// 매치 현황 맨 위의 결과 카드: 결과 입력 필요, 결과 확인 요청, 결과 수정 요청.
+// 매치 현황 맨 위의 결과 카드: 결과 기록 필요, 결과 확인 요청, 결과 수정 요청.
 export function ResultTaskCard({ task, onAction }: ResultTaskCardProps) {
   const copy = resultTaskCopy[task.task];
   const opponents = task.opponentNicknames.join("·");
@@ -35,7 +35,10 @@ export function ResultTaskCard({ task, onAction }: ResultTaskCardProps) {
       </div>
       <div className="flex flex-col gap-unit-4">
         <p className="typography-label-r-bold m-0 truncate text-fg-neutral-default">
-          {opponents ? `vs ${opponents}` : matchTypeLabels[task.matchType]}
+          {/* 편은 게임을 기록할 때 정해지므로, 상대만 따로 고르지 않고 함께한 사람을 모두 적습니다. */}
+          {opponents
+            ? `${opponents}님과의 경기`
+            : matchTypeLabels[task.matchType]}
         </p>
         <InfoLine
           items={[

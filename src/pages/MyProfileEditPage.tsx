@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import meatballIcon from "../../assets/icons/meatball.svg";
 import type { AuthUser } from "@/apis/auth.types";
 import { MyNicknameTakenError, updateMyProfile } from "@/apis/my";
 import { getPlayerProfile, savePlayerPreferences } from "@/apis/players";
@@ -12,9 +13,10 @@ import { ProfilePhotoButton } from "@/components/my/ProfilePhotoButton";
 import { TennisStartField } from "@/components/my/TennisStartField";
 import { BottomCTA } from "@/design-system/BottomCTA";
 import { Checkbox } from "@/design-system/Checkbox";
+import { DropdownMenu } from "@/design-system/DropdownMenu";
+import { IconButton } from "@/design-system/IconButton";
 import { PageLayout } from "@/design-system/PageLayout";
 import { Select } from "@/design-system/Select";
-import { TextButton } from "@/design-system/TextButton";
 import { TextInputField } from "@/design-system/TextInputField";
 import {
   ageGroupOptions,
@@ -100,6 +102,7 @@ function ProfileEditForm({ user, player, onDone }: ProfileEditFormProps) {
   const [draft, setDraft] = useState<ProfileEditDraft>(initial);
   const [resetCount, setResetCount] = useState(0);
   const [districtOpen, setDistrictOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const nickname = useOnboardingNickname(draft.nickname, initial.nickname);
@@ -175,19 +178,37 @@ function ProfileEditForm({ user, player, onDone }: ProfileEditFormProps) {
   return (
     <PageLayout
       header={
-        <MyHeader
-          title="프로필 수정"
-          leading="back"
-          onLeading={onDone}
-          trailing={
-            <TextButton
-              label="초기화"
-              className="-mr-1"
-              disabled={!basicChanged && !preferencesChanged}
-              onClick={reset}
-            />
-          }
-        />
+        <>
+          <MyHeader
+            title="프로필 수정"
+            leading="back"
+            onLeading={onDone}
+            trailing={
+              <IconButton
+                aria-label="더보기"
+                aria-expanded={menuOpen}
+                icon={meatballIcon}
+                className="-mr-2.5"
+                onClick={() => setMenuOpen((open) => !open)}
+              />
+            }
+          />
+          {/* Figma(3176:35349)는 오른쪽 위 메뉴(⋮)만 있고 항목이 없어, 바꾼 값을 처음으로 되돌리는 '초기화'를 둡니다. */}
+          <DropdownMenu
+            open={menuOpen}
+            label="프로필 수정"
+            items={[
+              {
+                label: "초기화",
+                onSelect: () => {
+                  if (basicChanged || preferencesChanged) reset();
+                },
+              },
+            ]}
+            onClose={() => setMenuOpen(false)}
+            className="top-[62px] right-unit-24"
+          />
+        </>
       }
       footer={
         <div className="py-inset-medium">

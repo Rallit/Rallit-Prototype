@@ -178,7 +178,7 @@ export default function OnboardingPage() {
     <PageLayout
       footer={
         <div className="pb-[max(0px,calc(34px-env(safe-area-inset-bottom,0px)))]">
-          {isLastStep ? (
+          {stepIndex > 0 ? (
             <BottomCTA
               layout="horizontal"
               primaryAction={nextAction}
