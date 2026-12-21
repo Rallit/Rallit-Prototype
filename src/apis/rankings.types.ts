@@ -5,7 +5,13 @@ export type PlayerRankingPeriod = "WEEK" | "MONTH";
 
 /** 포인트 기록의 결과: 승리, 패배, 기권승, 기권패, 노쇼, 일반·랠리 매치 참여 */
 export type PointOutcome =
-  "WIN" | "LOSS" | "RETIRE_WIN" | "RETIRE_LOSS" | "NO_SHOW" | "PARTICIPATION";
+  | "WIN"
+  | "DRAW"
+  | "LOSS"
+  | "RETIRE_WIN"
+  | "RETIRE_LOSS"
+  | "NO_SHOW"
+  | "PARTICIPATION";
 
 /** 순위표 한 줄입니다. 기간 안에 경기가 없는 사람은 나오지 않습니다. */
 export type PlayerRankingRow = {

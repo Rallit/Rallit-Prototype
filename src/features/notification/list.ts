@@ -7,7 +7,6 @@ import {
   matchDetailPath,
   matchManagePath,
   matchProgressPath,
-  rankingChangePath,
   resultInputPath,
 } from "@/features/match/paths";
 import {
@@ -114,10 +113,10 @@ export function notificationTarget(item: AppNotification): string | null {
     case "MATCH_RECOMMENDED":
       return matchDetailPath(item.matchId);
     // 경기 결과 트랙이 만드는 알림: 결과 기록 요청은 결과 입력, 결과 확정은 랭킹 변동 화면
+    // 결과는 게임 목록 화면 하나에서 기록하고 확인합니다(MCH-05). 확정되면 받은 포인트도 이 화면에 보입니다.
     case "RESULT_REQUESTED":
-      return resultInputPath(item.matchId);
     case "RESULT_CONFIRMED":
-      return rankingChangePath(item.matchId);
+      return resultInputPath(item.matchId);
     default:
       // 매치 확정, 경기 전날 알림, 다른 트랙이 더한 알림: 내가 연 매치면 관리 화면, 아니면 내 신청 현황
       if (item.category === "HOSTING") return matchManagePath(item.matchId);

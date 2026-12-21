@@ -7,7 +7,7 @@ import type { MatchFormat, MatchType } from "./matches.types";
 import type { PointOutcome } from "./rankings.types";
 
 /** 경기 결과에 따른 포인트 기록: 승리, 무승부, 패배, 참가, 기권패, 노쇼 (이전 방식의 기권승 포함) */
-export type GameOutcome = PointOutcome | "DRAW";
+export type GameOutcome = PointOutcome;
 
 /** 경기에 참가 확정된 플레이어 */
 export type GamePlayer = {

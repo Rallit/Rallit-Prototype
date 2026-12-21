@@ -7,11 +7,7 @@ import type {
 } from "@/apis/matches.types";
 import type { ResultTask } from "@/apis/matchResults.types";
 import { seoulDateKey } from "@/features/player/format";
-import {
-  resultConfirmPath,
-  resultCorrectionPath,
-  resultInputPath,
-} from "./paths";
+import { resultInputPath } from "./paths";
 
 // 매치 현황, 참여 대기, 신청 현황 화면에서 내 참가 기록을 나누고 이름을 붙이는 함수입니다.
 // 결제가 없어 호스트가 수락하면 바로 참가 확정입니다. 입금 대기(PAYMENT_PENDING)는 옛 행에만 남아 있고
@@ -382,8 +378,7 @@ export const resultTaskCopy: Record<
   },
 };
 
+/** 결과 할 일은 모두 결과 기록 화면(MCH-05)에서 처리합니다. */
 export function resultTaskPath(task: ResultTask) {
-  if (task.task === "CONFIRM") return resultConfirmPath(task.matchId);
-  if (task.task === "CORRECTION") return resultCorrectionPath(task.matchId);
   return resultInputPath(task.matchId);
 }
