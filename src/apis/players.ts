@@ -7,10 +7,11 @@ import {
   mockRecentPartners,
 } from "@/mocks/players";
 import type { MatchFormat, MatchType } from "./matches.types";
-import type { Ntrp } from "./onboarding.types";
+import type { AgeGroup, Gender, Ntrp } from "./onboarding.types";
 import type {
   DemoActivitySummary,
   PlayerProfile,
+  PlayerPreferencesInput,
   PlayerProfileInput,
   PlayerRecentMatch,
   PlayerStats,
@@ -22,11 +23,11 @@ import type {
 import type { PointOutcome } from "./rankings.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
-// 다른 사용자에게는 공개 프로필(player_profiles)만 보입니다. 성별·연령대·이메일은 오지 않습니다.
+// 다른 사용자에게는 공개 프로필(player_profiles)만 보입니다. 이메일은 오지 않습니다.
 // Supabase가 연결되지 않았으면 최소 목 데이터로 동작합니다.
 
 const PLAYER_PROFILE_COLUMNS =
-  "user_id, nickname, ntrp, tennis_started_on, onboarding_completed, activity_districts, preferred_time_slots, preferred_formats, accepts_proposals, profile_completed_at";
+  "user_id, nickname, ntrp, tennis_started_on, onboarding_completed, activity_districts, preferred_time_slots, preferred_formats, accepts_proposals, profile_completed_at, gender, age_group, same_gender_only";
 
 /** player_profiles 테이블의 한 행입니다. 컬럼 이름은 DB 그대로 snake_case입니다. */
 type PlayerProfileRow = {
@@ -41,6 +42,9 @@ type PlayerProfileRow = {
   preferred_formats: MatchFormat[];
   accepts_proposals: boolean;
   profile_completed_at: string | null;
+  gender: Gender | null;
+  age_group: AgeGroup | null;
+  same_gender_only: boolean;
 };
 
 type ProposalPlayerRow = Pick<
@@ -124,6 +128,9 @@ function toPlayerProfile(row: PlayerProfileRow): PlayerProfile {
     preferredFormats: row.preferred_formats,
     acceptsProposals: row.accepts_proposals,
     profileCompleted: row.profile_completed_at !== null,
+    gender: row.gender,
+    ageGroup: row.age_group,
+    sameGenderOnly: row.same_gender_only,
   };
 }
 
@@ -180,6 +187,45 @@ export async function savePlayerProfile(
       p_preferred_time_slots: input.preferredTimeSlots,
       p_preferred_formats: input.preferredFormats,
       p_accepts_proposals: input.acceptsProposals,
+    })
+    .single<PlayerProfileRow>();
+  if (error) throw error;
+  return toPlayerProfile(data);
+}
+
+/**
+ * 선호 조건 저장(온보딩 4단계, 프로필 수정). 활동 지역은 3개까지입니다.
+ * 처음 저장하면 프로필 완성으로 표시됩니다.
+ */
+export async function savePlayerPreferences(
+  input: PlayerPreferencesInput,
+  userId: string,
+): Promise<PlayerProfile> {
+  if (!supabase) {
+    const current = mockProfiles.find((player) => player.userId === userId);
+    if (!current) throw new Error("프로필을 찾지 못했어요.");
+    const saved: PlayerProfile = {
+      ...current,
+      activityDistricts: input.activityDistricts,
+      preferredTimeSlots: input.preferredTimeSlots,
+      preferredFormats: input.preferredFormats,
+      sameGenderOnly: input.sameGenderOnly,
+      acceptsProposals: input.acceptsProposals ?? current.acceptsProposals,
+      profileCompleted: true,
+    };
+    mockProfiles = mockProfiles.map((player) =>
+      player.userId === userId ? saved : player,
+    );
+    return saved;
+  }
+
+  const { data, error } = await supabase
+    .rpc("save_player_preferences", {
+      p_activity_districts: input.activityDistricts,
+      p_preferred_time_slots: input.preferredTimeSlots,
+      p_preferred_formats: input.preferredFormats,
+      p_same_gender_only: input.sameGenderOnly,
+      p_accepts_proposals: input.acceptsProposals ?? null,
     })
     .single<PlayerProfileRow>();
   if (error) throw error;

@@ -20,7 +20,7 @@ const FOLDERS = {
   pages: {
     pattern: new RegExp(`^pages/${PASCAL}Page\\.tsx$`),
     message:
-      "화면 파일은 src/pages 바로 아래에 'XxxPage.tsx' 이름으로 둡니다. 예: src/pages/LoginPage.tsx",
+      "화면 파일은 src/pages 바로 아래에 'XxxPage.tsx' 이름으로 둡니다. 예: src/pages/LandingPage.tsx",
   },
   components: {
     pattern: new RegExp(
@@ -37,7 +37,7 @@ const FOLDERS = {
   apis: {
     pattern: new RegExp(`^apis/${CAMEL}(?:\\.types)?\\.ts$`),
     message:
-      "API 파일은 src/apis 바로 아래에 '<도메인>.ts'(함수)와 '<도메인>.types.ts'(타입)로 둡니다. 예: src/apis/exampleMatches.ts",
+      "API 파일은 src/apis 바로 아래에 '<도메인>.ts'(함수)와 '<도메인>.types.ts'(타입)로 둡니다. 예: src/apis/matches.ts",
   },
   hooks: {
     pattern: new RegExp(`^hooks/use${PASCAL}\\.ts$`),
@@ -52,7 +52,7 @@ const FOLDERS = {
   mocks: {
     pattern: new RegExp(`^mocks/${CAMEL}\\.ts$`),
     message:
-      "목 데이터는 src/mocks 바로 아래에 '<도메인>.ts'로 둡니다. 예: src/mocks/exampleMatches.ts",
+      "목 데이터는 src/mocks 바로 아래에 '<도메인>.ts'로 둡니다. 예: src/mocks/matches.ts",
   },
   lib: {
     pattern: new RegExp(`^lib/${CAMEL}\\.ts$`),

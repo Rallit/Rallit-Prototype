@@ -15,6 +15,24 @@ function hoursFromNow(hours: number) {
   return date.toISOString();
 }
 
+/** 전체 앱 공통 migration에서 더한 칼럼의 기본값(성별 무관, 선호 나이대 없음, 취소 안 됨) */
+function cardExtras(startsAt: string) {
+  return {
+    hostGender: null,
+    sameGenderOnly: false,
+    recruitMale: null,
+    recruitFemale: null,
+    preferredAgeGroups: [],
+    recruitClosesAt: startsAt,
+    cancelReason: null,
+    cancelReasonDetail: null,
+    canceledAt: null,
+    courtAddress: null,
+    courtLatitude: null,
+    courtLongitude: null,
+  } satisfies Partial<MatchCard>;
+}
+
 const matchInfo = {
   matchType: "RANKING",
   format: "SINGLES",
@@ -112,6 +130,7 @@ export function mockResultMatchCards(): MatchCard[] {
     confirmedCount: 2,
     activeCount: 2,
     matchState: "FINISHED",
+    ...cardExtras(task.startsAt),
   }));
 }
 

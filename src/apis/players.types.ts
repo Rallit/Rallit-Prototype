@@ -1,12 +1,16 @@
 // 플레이어 공개 프로필, 추천, 후기 타입입니다. DB와의 변환은 players.ts에서 합니다.
-// 다른 사용자에게 보이는 정보만 담습니다. 성별·연령대·이메일은 여기에 없습니다.
+// 다른 사용자에게 보이는 정보만 담습니다. 이메일은 여기에 없습니다.
+// 성별·연령대는 동성 매치와 선호 나이대를 가리려고 공개 프로필에도 둡니다.
 import type { MatchFormat, MatchType } from "./matches.types";
-import type { Ntrp } from "./onboarding.types";
+import type { AgeGroup, Gender, Ntrp } from "./onboarding.types";
 import type { PointOutcome } from "./rankings.types";
 
-/** 선호 시간대: 평일 낮, 평일 저녁, 주말 오전, 주말 오후 */
+/** 선호 시간대: 평일 오전, 평일 오후, 주말 오전, 주말 오후 */
 export type TimeSlot =
-  "WEEKDAY_DAY" | "WEEKDAY_EVENING" | "WEEKEND_MORNING" | "WEEKEND_AFTERNOON";
+  | "WEEKDAY_MORNING"
+  | "WEEKDAY_AFTERNOON"
+  | "WEEKEND_MORNING"
+  | "WEEKEND_AFTERNOON";
 
 /**
  * 함께 친 사람 후기 태그
@@ -36,6 +40,10 @@ export type PlayerProfile = {
   acceptsProposals: boolean;
   /** 프로필 완성 화면을 저장했는지. false면 소셜 첫 화면에 배너를 보여 줍니다. */
   profileCompleted: boolean;
+  gender: Gender | null;
+  ageGroup: AgeGroup | null;
+  /** 동성끼리만 매칭 */
+  sameGenderOnly: boolean;
 };
 
 /** 프로필 완성 화면에서 저장하는 값입니다. NTRP는 온보딩 값을 그대로 씁니다. */
@@ -44,6 +52,18 @@ export type PlayerProfileInput = {
   preferredTimeSlots: TimeSlot[];
   preferredFormats: MatchFormat[];
   acceptsProposals: boolean;
+};
+
+/**
+ * 온보딩 4단계(ONB-04)와 프로필 수정(MY-01-03)에서 저장하는 선호 조건입니다.
+ * acceptsProposals를 비우면 지금 값을 그대로 둡니다.
+ */
+export type PlayerPreferencesInput = {
+  activityDistricts: string[];
+  preferredTimeSlots: TimeSlot[];
+  preferredFormats: MatchFormat[];
+  sameGenderOnly: boolean;
+  acceptsProposals?: boolean;
 };
 
 /** 경기 제안을 받는 플레이어와 나와 맞는 이유입니다. */

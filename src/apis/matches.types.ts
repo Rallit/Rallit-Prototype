@@ -1,6 +1,8 @@
 // 매치, 매치 참가, 코트 타입입니다. DB 컬럼(snake_case)과의 변환은 matches.ts에서 합니다.
 // 시각은 모두 ISO 문자열(UTC)입니다. 화면에서 서울 시간으로 바꿔 보여 줍니다.
 
+import type { AgeGroup, Gender } from "./onboarding.types";
+
 /** 매치 유형: 일반, 랭킹, 랠리 */
 export type MatchType = "GENERAL" | "RANKING" | "RALLY";
 
@@ -29,6 +31,10 @@ export type ParticipantStatus =
 
 /** 참가 경로: 호스트 본인, 신청, 경기 제안 */
 export type ParticipantSource = "HOST" | "APPLICATION" | "PROPOSAL";
+
+/** 매치 취소 사유: 날씨, 코트 사정, 인원 미달, 개인 사정, 기타 */
+export type CancelReason =
+  "WEATHER" | "COURT_CHANGED" | "NOT_ENOUGH_PLAYERS" | "PERSONAL" | "OTHER";
 
 export type Court = {
   id: string;
@@ -62,6 +68,23 @@ export type MatchCard = {
   /** 확정 + 입금 대기 인원 (자리를 차지한 사람) */
   activeCount: number;
   matchState: MatchState;
+  /** 호스트 성별. 동성만 모집할 때 신청 가능 여부를 가립니다. */
+  hostGender: Gender | null;
+  /** 동성만 모집 */
+  sameGenderOnly: boolean;
+  /** 모집 인원(남, 여). 성별을 나누지 않으면 null */
+  recruitMale: number | null;
+  recruitFemale: number | null;
+  /** 선호 나이대. 비어 있으면 상관없음 */
+  preferredAgeGroups: AgeGroup[];
+  /** 모집 마감 시각. 따로 정하지 않으면 시작 시각 */
+  recruitClosesAt: string;
+  cancelReason: CancelReason | null;
+  cancelReasonDetail: string | null;
+  canceledAt: string | null;
+  courtAddress: string | null;
+  courtLatitude: number | null;
+  courtLongitude: number | null;
 };
 
 /** 매치 현황·참여 대기 화면의 내 참가 기록 한 줄입니다. */

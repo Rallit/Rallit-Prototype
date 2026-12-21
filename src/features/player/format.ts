@@ -128,8 +128,8 @@ export const matchTypeLabels: Record<MatchType, string> = {
 };
 
 export const timeSlotLabels: Record<TimeSlot, string> = {
-  WEEKDAY_DAY: "평일 낮",
-  WEEKDAY_EVENING: "평일 저녁",
+  WEEKDAY_MORNING: "평일 오전",
+  WEEKDAY_AFTERNOON: "평일 오후",
   WEEKEND_MORNING: "주말 오전",
   WEEKEND_AFTERNOON: "주말 오후",
 };

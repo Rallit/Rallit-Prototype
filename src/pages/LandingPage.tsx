@@ -12,7 +12,8 @@ import {
 } from "@/features/auth/paths";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
-// Rallit-FE의 src/pages/LoginPage.tsx와 App.tsx의 /login 경로를 옮겼습니다.
+// 첫 화면(ONB-01-01)입니다. 로그인한 사용자는 홈이나 온보딩으로 보냅니다.
+// Rallit-FE의 src/pages/LoginPage.tsx를 옮겨 왔습니다.
 // FE는 Rallit 백엔드로 소셜 로그인을 하지만, 여기서는 Supabase Auth로 합니다.
 function LoginScreen() {
   const { isLoggingOut, logoutError, completeLogin } = useAuthContext();
@@ -116,7 +117,7 @@ function LoginScreen() {
   );
 }
 
-export default function LoginPage() {
+export default function LandingPage() {
   const { authState } = useAuthContext();
 
   if (authState.status === "authenticated") {

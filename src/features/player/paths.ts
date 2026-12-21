@@ -13,6 +13,10 @@ export const MATCHING_PLAYERS_PATH = "/players/matching";
 export const PLAYER_PROFILE_ROUTE = "/players/:userId";
 /** 경기 제안 시트 */
 export const PROPOSE_ROUTE = "/players/:userId/propose";
+/** PLY-01-03 받은 제안 전체보기 */
+export const RECEIVED_PROPOSALS_PATH = "/players/proposals/received";
+/** PLY-01-04 보낸 제안 전체보기 */
+export const SENT_PROPOSALS_PATH = "/players/proposals/sent";
 /** 받은 제안 상세 */
 export const RECEIVED_PROPOSAL_ROUTE = "/proposals/:proposalId";
 /** 매치 현황 탭 */

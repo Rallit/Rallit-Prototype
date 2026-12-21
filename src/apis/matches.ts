@@ -1,7 +1,9 @@
 import { supabase } from "@/lib/supabase";
 import { mockCourts, mockMyMatches, mockOpenMatches } from "@/mocks/matches";
 import { mockMatchPlayers, mockResultMatchCards } from "@/mocks/matchResults";
+import type { AgeGroup, Gender } from "./onboarding.types";
 import type {
+  CancelReason,
   Court,
   MatchCard,
   MatchFormat,
@@ -18,7 +20,7 @@ import type {
 // Supabase가 연결되지 않았으면 최소 목 데이터로 동작하고, 새로고침하면 바꾼 내용이 사라집니다.
 
 /** match_cards 뷰의 한 행입니다. 컬럼 이름은 DB 그대로 snake_case입니다. */
-type MatchCardRow = {
+export type MatchCardRow = {
   id: string;
   host_id: string;
   host_nickname: string;
@@ -37,6 +39,20 @@ type MatchCardRow = {
   confirmed_count: number;
   active_count: number;
   match_state: MatchState;
+  // 아래는 전체 앱 공통 migration에서 match_cards 뷰에 더한 칼럼입니다.
+  // list_my_matches 함수는 이 칼럼을 주지 않아서 비어 있을 수 있습니다.
+  host_gender?: Gender | null;
+  same_gender_only?: boolean | null;
+  recruit_male?: number | null;
+  recruit_female?: number | null;
+  preferred_age_groups?: AgeGroup[] | null;
+  recruit_closes_at?: string | null;
+  cancel_reason?: CancelReason | null;
+  cancel_reason_detail?: string | null;
+  canceled_at?: string | null;
+  court_address?: string | null;
+  court_latitude?: number | string | null;
+  court_longitude?: number | string | null;
 };
 
 /** list_my_matches 함수가 돌려주는 한 행입니다. */
@@ -50,7 +66,14 @@ type MyMatchRow = Omit<MatchCardRow, "id"> & {
   status_changed_at: string;
 };
 
-function toMatchCard(row: MatchCardRow): MatchCard {
+function toCoordinate(value: number | string | null | undefined) {
+  if (value === null || value === undefined) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+/** match_cards 뷰 한 행을 화면 타입으로 바꿉니다. 다른 apis 파일에서도 씁니다. */
+export function toMatchCard(row: MatchCardRow): MatchCard {
   return {
     id: row.id,
     hostId: row.host_id,
@@ -70,6 +93,18 @@ function toMatchCard(row: MatchCardRow): MatchCard {
     confirmedCount: row.confirmed_count,
     activeCount: row.active_count,
     matchState: row.match_state,
+    hostGender: row.host_gender ?? null,
+    sameGenderOnly: row.same_gender_only ?? false,
+    recruitMale: row.recruit_male ?? null,
+    recruitFemale: row.recruit_female ?? null,
+    preferredAgeGroups: row.preferred_age_groups ?? [],
+    recruitClosesAt: row.recruit_closes_at ?? row.starts_at,
+    cancelReason: row.cancel_reason ?? null,
+    cancelReasonDetail: row.cancel_reason_detail ?? null,
+    canceledAt: row.canceled_at ?? null,
+    courtAddress: row.court_address ?? null,
+    courtLatitude: toCoordinate(row.court_latitude),
+    courtLongitude: toCoordinate(row.court_longitude),
   };
 }
 

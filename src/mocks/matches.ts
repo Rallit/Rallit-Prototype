@@ -11,6 +11,24 @@ function hoursFromNow(hours: number) {
   return date.toISOString();
 }
 
+/** 전체 앱 공통 migration에서 더한 칼럼의 기본값(성별 무관, 선호 나이대 없음, 취소 안 됨) */
+function cardExtras(startsAt: string) {
+  return {
+    hostGender: null,
+    sameGenderOnly: false,
+    recruitMale: null,
+    recruitFemale: null,
+    preferredAgeGroups: [],
+    recruitClosesAt: startsAt,
+    cancelReason: null,
+    cancelReasonDetail: null,
+    canceledAt: null,
+    courtAddress: null,
+    courtLatitude: null,
+    courtLongitude: null,
+  } satisfies Partial<MatchCard>;
+}
+
 export const mockCourts: Court[] = [
   {
     id: "c0000000-0000-4000-8000-000000000001",
@@ -50,6 +68,7 @@ export function mockOpenMatches(): MatchCard[] {
       confirmedCount: 1,
       activeCount: 1,
       matchState: "RECRUITING",
+      ...cardExtras(hoursFromNow(40)),
     },
   ];
 }
@@ -75,6 +94,7 @@ export function mockMyMatches(): MyMatch[] {
       confirmedCount: 2,
       activeCount: 2,
       matchState: "RECRUITING",
+      ...cardExtras(hoursFromNow(30)),
       myStatus: "CONFIRMED",
       mySource: "HOST",
       isHost: true,
@@ -101,6 +121,7 @@ export function mockMyMatches(): MyMatch[] {
       confirmedCount: 2,
       activeCount: 2,
       matchState: "CONFIRMED",
+      ...cardExtras(hoursFromNow(100)),
       myStatus: "CONFIRMED",
       mySource: "APPLICATION",
       isHost: false,
@@ -127,6 +148,7 @@ export function mockMyMatches(): MyMatch[] {
       confirmedCount: 1,
       activeCount: 2,
       matchState: "RECRUITING",
+      ...cardExtras(hoursFromNow(36)),
       myStatus: "PAYMENT_PENDING",
       mySource: "APPLICATION",
       isHost: false,
@@ -153,6 +175,7 @@ export function mockMyMatches(): MyMatch[] {
       confirmedCount: 3,
       activeCount: 3,
       matchState: "RECRUITING",
+      ...cardExtras(hoursFromNow(60)),
       myStatus: "PENDING",
       mySource: "APPLICATION",
       isHost: false,
@@ -179,6 +202,7 @@ export function mockMyMatches(): MyMatch[] {
       confirmedCount: 1,
       activeCount: 1,
       matchState: "FINISHED",
+      ...cardExtras(hoursFromNow(-70)),
       myStatus: "REJECTED",
       mySource: "APPLICATION",
       isHost: false,
