@@ -1,25 +1,82 @@
-// 소셜 로그인 뒤 돌아온 주소(/auth/callback)에 담긴 오류를 읽습니다.
-// Supabase는 오류를 ?error=...&error_description=... 형태로 붙여 보냅니다.
+// 소셜 로그인 실패를 다이얼로그 종류로 나눕니다(ONB-01-03).
+// Supabase는 소셜 로그인 뒤 돌아온 주소(/auth/callback)에
+// ?error=...&error_code=...&error_description=... 형태로 오류를 붙여 보냅니다.
 
-/** 오류가 있으면 사용자에게 보여 줄 문구를, 없으면 null을 돌려줍니다. */
+/** 첫 화면(/) 위에 띄우는 로그인 실패 다이얼로그 종류입니다. */
+export type LoginErrorKind = "general" | "email_exists" | "email_consent";
+
+/** 첫 화면 주소에서 다이얼로그 종류를 담는 쿼리 이름. 예: /?login_error=email_exists */
+export const LOGIN_ERROR_PARAM = "login_error";
+
+export const LOGIN_ERROR_COPY: Record<
+  LoginErrorKind,
+  { title: string; description: string }
+> = {
+  general: {
+    title: "문제가 발생했어요.",
+    description: "일시적인 오류가 발생했어요.\n다시 시도해주세요.",
+  },
+  email_exists: {
+    title: "이미 가입된 이메일이에요.",
+    description: "해당 이메일은 다른 소셜 계정으로\n가입되어 있어요.",
+  },
+  email_consent: {
+    title: "이메일 정보 제공이 필요해요.",
+    description: "원활한 로그인을 위해 이메일 정보 제공에\n동의해 주세요.",
+  },
+};
+
+const EMAIL_EXISTS_CODES = new Set([
+  "email_exists",
+  "identity_already_exists",
+  "user_already_exists",
+  "email_conflict_identity_not_deletable",
+]);
+
+function isLoginErrorKind(value: string | null): value is LoginErrorKind {
+  return value !== null && value in LOGIN_ERROR_COPY;
+}
+
+/**
+ * 소셜 로그인 뒤 돌아온 주소의 오류를 읽습니다.
+ * 오류가 없으면 null, 사용자가 로그인을 취소했으면 "canceled"입니다.
+ */
 export function getCallbackError(location: {
   search: string;
   hash: string;
-}): string | null {
+}): LoginErrorKind | "canceled" | null {
   const params = new URLSearchParams(location.search);
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
-  const error = params.get("error") ?? hash.get("error");
+  const read = (name: string) => params.get(name) ?? hash.get(name);
+
+  const error = read("error");
   if (error === null) return null;
 
-  if (error === "access_denied") {
-    return "로그인이 취소되었어요. 다시 시도해 주세요.";
-  }
+  // 카카오·구글 로그인 화면에서 취소를 누르면 오류 없이 첫 화면으로 돌아갑니다.
+  if (error === "access_denied") return "canceled";
 
-  const description =
-    params.get("error_description") ?? hash.get("error_description");
-  if (description?.toLowerCase().includes("email")) {
-    return "소셜 계정의 인증된 이메일 제공 동의를 확인해주세요.";
+  const code = read("error_code") ?? "";
+  const description = (read("error_description") ?? "").toLowerCase();
+  if (
+    EMAIL_EXISTS_CODES.has(code) ||
+    /already|multiple accounts|same email/.test(description)
+  ) {
+    return "email_exists";
   }
+  // 예: "Error getting user email from external provider"
+  // 카카오에서 이메일 제공에 동의하지 않으면 Supabase가 이메일을 받지 못합니다.
+  if (description.includes("email")) return "email_consent";
 
-  return "로그인에 실패했습니다. 다시 시도해주세요.";
+  return "general";
+}
+
+/** 첫 화면 주소의 쿼리에서 다이얼로그 종류를 읽습니다. */
+export function readLoginError(search: string): LoginErrorKind | null {
+  const kind = new URLSearchParams(search).get(LOGIN_ERROR_PARAM);
+  return isLoginErrorKind(kind) ? kind : null;
+}
+
+/** 다이얼로그를 띄울 첫 화면 주소의 쿼리. 예: "?login_error=general" */
+export function loginErrorSearch(kind: LoginErrorKind) {
+  return `?${new URLSearchParams({ [LOGIN_ERROR_PARAM]: kind })}`;
 }

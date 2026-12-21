@@ -3,6 +3,8 @@ import { mockTakenNickname } from "@/mocks/authUser";
 import { toAuthUser, type ProfileRow } from "./auth";
 import type { AuthUser } from "./auth.types";
 import type { OnboardingRequest } from "./onboarding.types";
+import { savePlayerPreferences } from "./players";
+import type { PlayerPreferencesInput } from "./players.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
 // Supabase가 연결되지 않았으면 저장하지 않고 성공한 것처럼 동작합니다.
@@ -32,7 +34,23 @@ export async function checkNicknameAvailability(
   return data === true;
 }
 
-export async function submitOnboarding(
+/**
+ * 온보딩 마지막 단계에서 부릅니다.
+ * 선호 조건(3단계)을 먼저 저장하고, 기본프로필·실력과 온보딩 완료 표시를 저장합니다.
+ * 플레이어 목록과 봇은 온보딩을 마친 사람만 보므로, 중간에 실패해도 다른 사용자에게 보이지 않습니다.
+ */
+export async function completeOnboarding(
+  payload: OnboardingRequest,
+  preferences: PlayerPreferencesInput,
+  user: AuthUser,
+  signal: AbortSignal,
+): Promise<AuthUser> {
+  await savePlayerPreferences(preferences, user.id);
+  signal.throwIfAborted();
+  return submitOnboarding(payload, user, signal);
+}
+
+async function submitOnboarding(
   payload: OnboardingRequest,
   user: AuthUser,
   signal: AbortSignal,

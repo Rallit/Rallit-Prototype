@@ -10,7 +10,7 @@ export type AgeGroup =
 
 export type Ntrp = "1.0" | "1.5" | "2.0" | "2.5" | "3.0" | "3.5" | "4.0+";
 
-/** 온보딩에서 받는 정보입니다. 기획 변경으로 2단계(실력)까지만 받습니다. */
+/** 온보딩 1단계(기본프로필)와 2단계(실력)에서 받아 profiles에 저장하는 정보입니다. 3단계 선호 조건은 players.types.ts의 PlayerPreferencesInput입니다. */
 export type OnboardingProfile = {
   gender: Gender;
   ageGroup: AgeGroup;
