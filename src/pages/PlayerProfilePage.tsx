@@ -53,8 +53,7 @@ async function loadPlayer(targetUserId: string) {
 // MY-01-06 프로필(다른 사람이 볼 때, 3195:33798).
 // 소셜·나와 맞는 플레이어·랭킹·지난 매치의 함께한 사람에서 들어옵니다.
 // 사진은 저장하지 않으므로 항상 기본 사진입니다. 신고는 아직 받을 곳이 없어 안내만 띄웁니다.
-// Figma에는 '여성, 20대'가 있지만 README 개인정보 표에 따라 성별·연령대는 본인 프로필에서만 보여 줍니다.
-// 다른 사용자에게도 보이려면 관리자 결정과 참여자 안내문 수정이 먼저 필요합니다.
+// 성별·연령대는 Figma('여성, 20대')대로 다른 사용자에게도 보여 줍니다(README 개인정보 표).
 export default function PlayerProfilePage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -127,9 +126,7 @@ export default function PlayerProfilePage() {
               nickname={player.nickname}
               rankBadge={lastMonthRankBadge(stats?.lastMonthRank ?? null)}
               careerLabel={careerNtrpLabel(player.tennisStartedOn, player.ntrp)}
-              genderAgeLabel={
-                isMe ? formatGenderAge(player.gender, player.ageGroup) : null
-              }
+              genderAgeLabel={formatGenderAge(player.gender, player.ageGroup)}
               lastMatchLabel={lastMatchLabel(data.lastMatchAt)}
               {...preferenceSentences(player)}
               action={
