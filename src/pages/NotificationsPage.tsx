@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { listNotifications, markNotificationRead } from "@/apis/notifications";
 import type { AppNotification } from "@/apis/notifications.types";
 import { StatusMessage } from "@/components/common/StatusMessage";
@@ -8,6 +8,7 @@ import { NotificationSections } from "@/components/notification/NotificationSect
 import { Checkbox } from "@/design-system/Checkbox";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
+import { SERVICE_HOME_PATH } from "@/features/auth/paths";
 import {
   filterNotifications,
   groupNotifications,
@@ -21,6 +22,7 @@ import { useAuthContext } from "@/hooks/useAuthContext";
 // 알림을 누르면 읽음으로 표시하고 알림 이동 표(HOME-05-03)의 화면으로 갑니다.
 export default function NotificationsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const unreadId = useId();
   const { authState } = useAuthContext();
   const userId =
@@ -62,7 +64,11 @@ export default function NotificationsPage() {
           <Header
             variant="subpage"
             title="알림"
-            onBack={() => void navigate(-1)}
+            onBack={() =>
+              location.key === "default"
+                ? void navigate(SERVICE_HOME_PATH, { replace: true })
+                : void navigate(-1)
+            }
           />
           <NotificationFilterChips value={filter} onChange={setFilter} />
         </>

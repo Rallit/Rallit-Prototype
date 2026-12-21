@@ -187,8 +187,11 @@ function ProposeForm({
   const [days] = useState(() =>
     upcomingSeoulDays(PROPOSAL_DAYS, new Date(now)),
   );
+  // 랭킹 상대 찾기에서 들어왔으면 내가 연 랭킹 매치만 고를 수 있습니다.
   const [candidates] = useState(() =>
-    proposableMatches(data.myMatches, target.gender, now),
+    proposableMatches(data.myMatches, target.gender, now).filter(
+      (match) => !initialRanking || match.matchType === "RANKING",
+    ),
   );
   // 내가 연 매치가 있으면 첫 매치를 골라 둔 채로 엽니다(PLY-02-02).
   const [draft, setDraft] = useState<ProposalDraft>(() => ({

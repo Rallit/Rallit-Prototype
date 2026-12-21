@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import warningIcon from "../../assets/icons/toast-warning.svg";
 import alertIcon from "../../assets/icons/toast-alert-round.svg";
 import {
@@ -26,6 +26,7 @@ import { MatchSummary } from "@/components/match-detail/MatchSummary";
 import { ParticipantList } from "@/components/match-detail/ParticipantList";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
+import { SERVICE_HOME_PATH } from "@/features/auth/paths";
 import { kakaoMapUrl } from "@/features/home/labels";
 import { applyState } from "@/features/match-detail/eligibility";
 import {
@@ -76,7 +77,12 @@ export default function MatchDetailPage() {
   const [justApplied, setJustApplied] = useState(false);
   const [toast, setToast] = useState<DetailToast>(null);
 
-  const goBack = () => void navigate(-1);
+  const location = useLocation();
+  // 주소로 바로 들어와 앞 기록이 없으면 홈으로 갑니다.
+  const goBack = () =>
+    location.key === "default"
+      ? void navigate(SERVICE_HOME_PATH, { replace: true })
+      : void navigate(-1);
 
   if (resource.status !== "ready" || resource.data === null) {
     return (
