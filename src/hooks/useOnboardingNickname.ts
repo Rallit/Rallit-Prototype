@@ -63,6 +63,7 @@ export function useOnboardingNickname(
   return {
     ready: !formatError && (!needsCheck || confirmed),
     confirmed,
+    duplicate,
     checking: status === "checking",
     error:
       (touched ? formatError : undefined) ??

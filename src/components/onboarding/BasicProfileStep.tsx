@@ -28,6 +28,8 @@ type BasicProfileStepProps = {
   value: BasicProfileDraft;
   onChange: (value: BasicProfileDraft) => void;
   nicknameError?: string;
+  /** 중복 닉네임이면 Figma ONB-02-05처럼 입력한 글자도 빨간색으로 보여 줍니다. */
+  nicknameDuplicate?: boolean;
   onNicknameBlur: () => void;
   onCheckNickname?: () => void;
   checkingNickname: boolean;
@@ -42,6 +44,7 @@ export function BasicProfileStep({
   value,
   onChange,
   nicknameError,
+  nicknameDuplicate = false,
   onNicknameBlur,
   onCheckNickname,
   checkingNickname,
@@ -164,6 +167,9 @@ export function BasicProfileStep({
             }
             error={nicknameError}
             errorAppearance="outline"
+            className={
+              nicknameDuplicate ? "[&_input]:text-fg-system-error" : undefined
+            }
           />
         </div>
 

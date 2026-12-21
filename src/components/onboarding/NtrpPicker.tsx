@@ -48,7 +48,7 @@ const levels = [
     value: "3.0",
     graphic: ntrp30,
     description:
-      "안정적인 랠리와 기본 발리, 세컨드 서브가 가능하지만, \n빠른 공이나 공격적인 샷에는 약해요.",
+      "안정적인 랠리와 기본 발리, 세컨드 서브가 가능하지만 \n빠른 공이나 공격적인 샷에는 약해요.",
   },
   {
     value: "3.5",
@@ -274,7 +274,7 @@ export function NtrpPicker({ value, onChange }: NtrpPickerProps) {
           if (!event.currentTarget.hasPointerCapture(event.pointerId))
             resetSwipe(event);
         }}
-        className="-mx-inset-large mt-medium grid touch-pan-y grid-cols-[56px_minmax(0,1fr)_56px] items-center gap-x-[6px] overflow-x-clip py-inset-small select-none"
+        className="-mx-inset-large mt-inset-large grid touch-pan-y grid-cols-[56px_minmax(0,1fr)_56px] items-center gap-x-[6px] overflow-x-clip py-inset-small select-none"
       >
         <div className="grid size-14 place-items-center">
           <IconButton
