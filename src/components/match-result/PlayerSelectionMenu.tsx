@@ -53,7 +53,7 @@ export function PlayerSelectionMenu({
       ref={menuRef}
       role="group"
       aria-label={label}
-      className="absolute right-[calc(100%+8px)] bottom-[-12px] z-10 box-border flex max-h-[264px] w-[160px] flex-col overflow-y-auto rounded-md bg-neutral-default p-inset-micro shadow-toast"
+      className="absolute right-[calc(100%+8px)] bottom-[-20px] z-10 box-border flex max-h-[264px] w-[160px] flex-col overflow-y-auto rounded-md bg-neutral-default p-inset-micro shadow-toast"
     >
       {players.map((player) => {
         const selected = selectedIds.includes(player.userId);

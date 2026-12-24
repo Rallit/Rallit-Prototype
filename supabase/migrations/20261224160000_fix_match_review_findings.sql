@@ -9,6 +9,8 @@
 -- 4. 매치 확정 알림: 확정이 풀렸다가 다시 정원이 차면 참가자 전원에게 다시 알립니다.
 -- 5. 지금 인원으로 진행: 남녀 모집 인원을 지우지 않고 확정된 게스트의 남녀 수로 바꿉니다. 그 뒤 자리가 나도
 --    성별 조건이 남습니다.
+-- 6. 선호 정보 저장: 활동 지역, 시간대, 경기 방식을 고른 순서대로 저장합니다. 겹치는 값을 빼면서 순서가 바뀌고
+--    있었습니다.
 
 -- ===========================================================================
 -- 1. 게임 기록: 양쪽에 한 명 이상
@@ -409,5 +411,61 @@ begin
   update public.match_participants
   set status = 'EXPIRED', status_changed_at = now()
   where match_id = p_match_id and status in ('PENDING', 'PAYMENT_PENDING');
+end;
+$$;
+
+-- ===========================================================================
+-- 6. 선호 정보 저장: 고른 순서 유지
+-- ===========================================================================
+
+-- 20261221100000_add_full_app_foundation.sql의 함수와 같고, 겹치는 값을 뺄 때 처음 나온 순서를 지킵니다.
+create or replace function public.save_player_preferences(
+  p_activity_districts text[],
+  p_preferred_time_slots text[],
+  p_preferred_formats text[],
+  p_same_gender_only boolean,
+  p_accepts_proposals boolean default null
+)
+returns public.player_profiles
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := private.current_user_id();
+  v_row public.player_profiles;
+begin
+  if coalesce(cardinality(p_activity_districts), 0) > 3 then
+    raise exception '활동 지역은 3개까지 고를 수 있어요.' using errcode = 'RL006';
+  end if;
+
+  begin
+    update public.player_profiles
+    set activity_districts = array(
+          select x from unnest(coalesce(p_activity_districts, '{}')) with ordinality as t(x, n)
+          group by x order by min(n)
+        ),
+        preferred_time_slots = array(
+          select x from unnest(coalesce(p_preferred_time_slots, '{}')) with ordinality as t(x, n)
+          group by x order by min(n)
+        ),
+        preferred_formats = array(
+          select x from unnest(coalesce(p_preferred_formats, '{}')) with ordinality as t(x, n)
+          group by x order by min(n)
+        ),
+        same_gender_only = coalesce(p_same_gender_only, false),
+        accepts_proposals = coalesce(p_accepts_proposals, accepts_proposals),
+        profile_completed_at = coalesce(profile_completed_at, now()),
+        updated_at = now()
+    where user_id = v_uid
+    returning * into v_row;
+  exception when check_violation then
+    raise exception '고를 수 없는 값이 있어요. 다시 골라 주세요.' using errcode = 'RL006';
+  end;
+
+  if v_row.user_id is null then
+    raise exception '프로필을 찾지 못했어요.' using errcode = 'RL004';
+  end if;
+  return v_row;
 end;
 $$;

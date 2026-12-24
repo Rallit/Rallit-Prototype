@@ -42,7 +42,7 @@ export function RankingSummaryCard({
   return (
     <section
       aria-label="랭킹"
-      className="flex flex-col gap-medium rounded-lg bg-neutral-default p-inset-large"
+      className="flex flex-col gap-medium rounded-lg bg-neutral-default p-inset-large pb-[14px]"
     >
       <div className="flex flex-col gap-small">
         <div className="flex items-center gap-micro">
@@ -107,7 +107,7 @@ export function RankingSummaryCard({
               key={stat.label}
               className="flex min-w-0 flex-1 flex-col items-center gap-0.5"
             >
-              <dt className="typography-caption-r-medium text-fg-neutral-subtle">
+              <dt className="typography-caption-r-medium -my-0.5 text-fg-neutral-subtle">
                 {stat.label}
               </dt>
               <dd className="typography-label-r-bold m-0 text-fg-neutral-default">

@@ -25,7 +25,7 @@ export function RefundAccountCard({ account, onEdit }: RefundAccountCardProps) {
           <div className="flex min-w-0 flex-col gap-micro px-inset-micro">
             <div className="typography-label-r-regular flex min-w-0 items-center gap-small text-fg-neutral-default">
               <span className="shrink-0">{account.accountNumber}</span>
-              <Divider orientation="vertical" length={16} />
+              <Divider orientation="vertical" className="h-5!" />
               <span className="truncate">{account.holder}</span>
             </div>
             <div className="typography-label-r-regular flex items-center gap-small text-fg-neutral-secondary">

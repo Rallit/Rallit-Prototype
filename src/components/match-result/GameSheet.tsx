@@ -163,6 +163,10 @@ export function GameSheet({
           setMenu(null);
           setExpanded(side);
         }}
+        onExpandToPick={() => {
+          setMenu(side);
+          setExpanded(side);
+        }}
         onCollapse={() => {
           setMenu(null);
           setExpanded(null);

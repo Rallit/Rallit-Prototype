@@ -52,7 +52,7 @@ export function ReceivedProposalCard({
       state={linkState}
       className={`box-border flex flex-col gap-large rounded-lg p-inset-large no-underline ${ended ? "bg-neutral-default/50" : "bg-neutral-default"}`}
     >
-      <div className="flex items-center justify-between gap-small">
+      <div className="flex items-start justify-between gap-small">
         <div className="flex min-w-0 items-center gap-medium">
           <Profile size="S" />
           <div className="flex min-w-0 flex-col">

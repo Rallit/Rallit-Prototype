@@ -33,7 +33,7 @@ export function SnackBar({ snackBar, onClose, bottom = "tab" }: SnackBarProps) {
       className={`pointer-events-none fixed inset-x-0 z-20 flex justify-center px-unit-16 ${position}`}
     >
       {snackBar && (
-        <div className="pointer-events-auto box-border flex min-h-12 w-full max-w-[343px] items-center gap-medium rounded-lg bg-neutral-default px-inset-large shadow-toast">
+        <div className="pointer-events-auto box-border flex min-h-12 max-w-[343px] min-w-0 items-center gap-medium rounded-lg bg-neutral-default px-inset-large shadow-toast">
           <span className="typography-body-medium my-unit-12 line-clamp-2 min-w-0 flex-1 text-fg-neutral-default">
             {snackBar.message}
           </span>
@@ -54,6 +54,7 @@ export function SnackBar({ snackBar, onClose, bottom = "tab" }: SnackBarProps) {
           <IconButton
             aria-label="닫기"
             icon={closeIcon}
+            iconClassName="size-6"
             className="-mx-2.5"
             onClick={onClose}
           />

@@ -21,7 +21,7 @@ export function ProposalCountCard({
       aria-label={count === null ? `${label} 보기` : `${label} ${count}건 보기`}
       className="box-border flex min-w-0 flex-1 flex-col gap-large rounded-md bg-neutral-default p-inset-large no-underline"
     >
-      <span className="flex flex-col gap-medium">
+      <span className="flex flex-col gap-small">
         <span className="flex items-center justify-between">
           <span className="grid size-10 place-items-center rounded-md bg-neutral-weak">
             <img src={icon} alt="" className="block size-6" />

@@ -104,7 +104,7 @@ function endedAt(proposal: MatchProposal) {
 
 /**
  * 받은 제안(PLY-01-03)과 보낸 제안(PLY-01-04) 목록의 순서.
- * 응답 대기는 마감이 가까운 순으로 위에, 끝난 제안(수락, 거절, 기한 만료, 취소)은 최근에 끝난 순으로 아래에 둡니다.
+ * 응답 대기를 위에 둡니다. 받은 제안은 마감이 가까운 순, 보낸 제안은 방금 보낸 순입니다. 끝난 제안(수락, 거절, 기한 만료, 취소)은 최근에 끝난 순으로 아래에 둡니다.
  */
 export function proposalsOf(
   proposals: MatchProposal[],
@@ -114,7 +114,11 @@ export function proposalsOf(
   const mine = proposals.filter((item) => item.direction === direction);
   const waiting = mine
     .filter((item) => shownStatus(item, now) === "PENDING")
-    .sort((a, b) => time(a.respondBy) - time(b.respondBy));
+    .sort((a, b) =>
+      direction === "SENT"
+        ? time(b.createdAt) - time(a.createdAt)
+        : time(a.respondBy) - time(b.respondBy),
+    );
   const ended = mine
     .filter((item) => shownStatus(item, now) !== "PENDING")
     .sort((a, b) => endedAt(b) - endedAt(a));

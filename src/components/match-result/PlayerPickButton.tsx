@@ -4,7 +4,10 @@ import addIcon from "../../../assets/icons/add-strong.svg";
 /** 흰 원 안의 + (40px) */
 export function AddCircle() {
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-neutral-default">
+    <span
+      data-add-player
+      className="box-border grid size-10 shrink-0 place-items-center rounded-pill border border-solid border-stroke-neutral-default bg-neutral-default"
+    >
       <img src={addIcon} alt="" className="block" />
     </span>
   );

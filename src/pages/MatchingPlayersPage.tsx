@@ -106,7 +106,7 @@ export default function MatchingPlayersPage() {
         />
       }
     >
-      <div className="flex flex-col gap-extra-large pt-inset-small pb-inset-extra-large">
+      <div className="flex flex-col gap-10 pt-inset-large-plus pb-inset-extra-large">
         {resource.status === "loading" && <StatusMessage kind="loading" />}
         {resource.status === "error" && (
           <StatusMessage

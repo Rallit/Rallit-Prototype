@@ -59,7 +59,7 @@ export default function PastMatchesPage() {
     <PageLayout
       background="weak"
       header={
-        <div className="bg-neutral-default">
+        <div>
           <Header
             variant="subpage"
             title="지난 매치"
@@ -72,7 +72,7 @@ export default function PastMatchesPage() {
           <div
             role="group"
             aria-label="매치 거르기"
-            className="flex gap-small overflow-x-auto px-inset-large pb-inset-medium"
+            className="flex gap-small overflow-x-auto px-inset-large py-inset-medium"
           >
             {historyFilterOptions.map((option) => (
               <FilterChip
@@ -86,7 +86,7 @@ export default function PastMatchesPage() {
         </div>
       }
     >
-      <div className="flex flex-col gap-small pt-large pb-extra-large">
+      <div className="flex flex-col gap-small pt-medium pb-extra-large">
         {resource.status === "loading" && <StatusMessage kind="loading" />}
         {resource.status === "error" && (
           <StatusMessage

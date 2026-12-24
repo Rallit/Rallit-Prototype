@@ -18,11 +18,11 @@ export const LOGIN_ERROR_COPY: Record<
   },
   email_exists: {
     title: "이미 가입된 이메일이에요.",
-    description: "해당 이메일은 다른 소셜 계정으로\n가입되어 있어요.",
+    description: "해당 이메일은 다른 소셜 계정으로 가입되어 있어요.",
   },
   email_consent: {
     title: "이메일 정보 제공이 필요해요.",
-    description: "원활한 로그인을 위해 이메일 정보 제공에\n동의해 주세요.",
+    description: "원활한 로그인을 위해 이메일 정보 제공에 동의해 주세요.",
   },
 };
 

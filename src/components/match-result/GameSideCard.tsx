@@ -13,6 +13,8 @@ type GameSideCardProps = {
   score: string;
   onScoreChange: (score: string) => void;
   onExpand: () => void;
+  /** 접힌 카드의 +를 눌렀을 때. 펼치면서 플레이어 고르기 메뉴도 엽니다. */
+  onExpandToPick: () => void;
   /** 펼친 카드를 다시 눌렀을 때 */
   onCollapse: () => void;
   /** 플레이어 고르기 버튼을 눌렀을 때 */
@@ -31,6 +33,7 @@ export function GameSideCard({
   score,
   onScoreChange,
   onExpand,
+  onExpandToPick,
   onCollapse,
   onPickPlayers,
   menuOpen,
@@ -106,7 +109,11 @@ export function GameSideCard({
     <button
       type="button"
       aria-expanded={false}
-      onClick={onExpand}
+      onClick={(event) => {
+        const target = event.target as Element;
+        if (target.closest("[data-add-player]")) onExpandToPick();
+        else onExpand();
+      }}
       className={[
         "box-border flex h-full cursor-pointer appearance-none flex-col items-start justify-between rounded-md border-0 bg-neutral-weak p-inset-medium text-left",
         narrow ? "w-[100px] shrink-0" : "min-w-0 flex-1 basis-0",

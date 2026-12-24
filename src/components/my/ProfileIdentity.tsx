@@ -32,18 +32,24 @@ export function ProfileIdentity({
           </span>
           {rankBadge && <Badge>{rankBadge}</Badge>}
         </div>
-        <div className="flex min-w-0 items-center gap-small">
-          <span className="typography-label-r-medium truncate text-fg-neutral-secondary">
-            {careerLabel}
-          </span>
-          {genderAgeLabel && (
-            <>
-              <Divider orientation="vertical" length={16} />
-              <span className="typography-label-r-medium truncate text-fg-neutral-secondary">
-                {genderAgeLabel}
-              </span>
-            </>
-          )}
+        {/* 폭이 좁으면 성별·연령대를 다음 줄로 내립니다. 줄 맨 앞의 구분선은 왼쪽으로 빼서 가립니다. */}
+        <div className="min-w-0 overflow-hidden">
+          <div className="-ml-[17px] flex flex-wrap">
+            {[careerLabel, genderAgeLabel].map(
+              (label) =>
+                label && (
+                  <span
+                    key={label}
+                    className="flex min-w-0 items-center gap-small pl-unit-8"
+                  >
+                    <Divider orientation="vertical" length={16} />
+                    <span className="typography-label-r-medium truncate text-fg-neutral-secondary">
+                      {label}
+                    </span>
+                  </span>
+                ),
+            )}
+          </div>
         </div>
       </div>
     </div>

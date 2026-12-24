@@ -31,7 +31,7 @@ const labelStyle = "typography-label-r-medium m-0 text-fg-neutral-secondary";
 
 const bankMenuOptions = refundBankOptions.map((option) => ({
   ...option,
-  leading: <BankLogo />,
+  leading: <BankLogo outlined />,
 }));
 
 // MY-01-07 계좌 수정(4592:47406), 삭제 확인(4592:47577), 은행 메뉴(4592:47767).

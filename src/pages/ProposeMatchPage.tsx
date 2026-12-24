@@ -365,7 +365,8 @@ function ProposeForm({
               </Field>
 
               {method === "SCAN" ? (
-                <div className="flex flex-col gap-small">
+                // Figma는 이 칸만 위로 16px, 아래로 11px 떨어져 있습니다(3156:21931).
+                <div className="-mt-unit-8 -mb-[13px] flex flex-col gap-small">
                   <ReservationScanField
                     previewUrl={scan?.previewUrl ?? null}
                     timeLabel={scan ? scanResultTimeLabel(scan.result) : null}
@@ -487,7 +488,7 @@ function ProposeForm({
                 </ActionButton>
               </Field>
 
-              <div className="flex flex-col gap-micro">
+              <div className="mt-[19px] flex flex-col gap-micro">
                 <label
                   className={`flex w-fit items-center gap-micro ${draft.format === "RALLY" ? "cursor-default" : "cursor-pointer"}`}
                 >
