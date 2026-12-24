@@ -15,7 +15,6 @@ import {
   SENT_PROPOSALS_PATH,
   readSocialToast,
 } from "@/features/player/paths";
-import { pendingReceived, sentProposals } from "@/features/social/format";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
@@ -39,8 +38,13 @@ export default function PlayerSocialPage() {
   }, [hasRouteToast, navigate]);
 
   const proposals = resource.status === "ready" ? resource.data : null;
-  const receivedCount = proposals ? pendingReceived(proposals).length : null;
-  const sentCount = proposals ? sentProposals(proposals).length : null;
+  // 전체보기 화면의 "전체 N건"과 같은 수입니다.
+  const receivedCount = proposals
+    ? proposals.filter((item) => item.direction === "RECEIVED").length
+    : null;
+  const sentCount = proposals
+    ? proposals.filter((item) => item.direction === "SENT").length
+    : null;
 
   return (
     <TabLayout header={<PlayerTabHeader />}>
