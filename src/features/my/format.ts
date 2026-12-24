@@ -4,12 +4,11 @@ import type {
   MatchFormat,
 } from "@/apis/matches.types";
 import type { SocialProvider } from "@/apis/auth.types";
-import type { MatchHistoryItem, MyMatchPoints } from "@/apis/my.types";
+import type { MatchHistoryItem } from "@/apis/my.types";
 import type { AgeGroup, Gender, Ntrp } from "@/apis/onboarding.types";
 import type { TimeSlot } from "@/apis/players.types";
 import {
   formatCareer,
-  formatNtrpRange,
   formatWon,
   matchFormatLabels,
   previousMonthLabel,
@@ -150,14 +149,6 @@ export function historyBadgeLabel(match: MatchHistoryItem) {
   return openMatchBadgeLabel(match);
 }
 
-/** 매치 카드의 조건 줄: ["혼합복식", "NTRP 2.0 이상"] */
-export function matchCardDetails(match: MatchCard) {
-  return [
-    matchFormatLabels[match.format],
-    formatNtrpRange(match.ntrpMin, match.ntrpMax),
-  ];
-}
-
 /** 매치 카드 사진 위 1인 코트비 칩. 0원이면 숨깁니다. */
 export function matchCardPrice(match: MatchCard) {
   return match.feePerPerson > 0 ? formatWon(match.feePerPerson) : undefined;
@@ -166,29 +157,6 @@ export function matchCardPrice(match: MatchCard) {
 /** 마이 메인 '지난 매치' 줄의 상태: 완료, 취소 */
 export function pastMatchStatusLabel(match: MatchHistoryItem) {
   return match.historyState === "CANCELED" ? "취소" : "완료";
-}
-
-/**
- * 지난 매치 상세의 내 결과 글자: 승리, 무승부, 패배, 기권승, 기권패, 노쇼, 참여 완료.
- * 결과 모델이 바뀌어 새 값이 와도 화면이 깨지지 않게 모르는 값은 '참여 완료'로 둡니다.
- */
-const pointOutcomeLabels: Record<string, string> = {
-  WIN: "승리",
-  DRAW: "무승부",
-  LOSS: "패배",
-  RETIRE_WIN: "기권승",
-  RETIRE_LOSS: "기권패",
-  NO_SHOW: "노쇼",
-  PARTICIPATION: "참여 완료",
-};
-
-export function pointOutcomeLabel(points: MyMatchPoints) {
-  return pointOutcomeLabels[points.outcome] ?? "참여 완료";
-}
-
-/** 이긴 결과인지 (결과 글자를 강조색으로 보여 줍니다) */
-export function isWinningOutcome(points: MyMatchPoints) {
-  return points.outcome === "WIN" || points.outcome === "RETIRE_WIN";
 }
 
 /** "+4P", "-3P", "0P" */

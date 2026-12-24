@@ -2,7 +2,6 @@
 import type { SocialProvider } from "./auth.types";
 import type { MatchCard, ParticipantStatus } from "./matches.types";
 import type { AgeGroup, Gender, Ntrp } from "./onboarding.types";
-import type { PointOutcome } from "./rankings.types";
 
 /**
  * 지난 매치 목록에서 보여 줄 상태입니다.
@@ -36,10 +35,4 @@ export type MyAccount = {
   email: string | null;
   /** 가입 시각 */
   createdAt: string | null;
-};
-
-/** 지난 매치 상세의 내 포인트 기록입니다. */
-export type MyMatchPoints = {
-  outcome: PointOutcome;
-  points: number;
 };

@@ -9,10 +9,8 @@ import type {
   MatchHistoryItem,
   MatchHistoryState,
   MyAccount,
-  MyMatchPoints,
   MyProfileInput,
 } from "./my.types";
-import type { PointOutcome } from "./rankings.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
 // Supabase가 연결되지 않았으면 최소 목 데이터로 동작하고, 새로고침하면 바꾼 내용이 사라집니다.
@@ -122,29 +120,6 @@ export async function getMyPastMatch(
     myStatus: participant.data?.status ?? null,
     historyState: historyStateOf(match),
   };
-}
-
-/** 지난 매치 상세의 내 포인트 기록. 포인트가 없는 매치(결과 전, 취소)는 null입니다. */
-export async function getMyMatchPoints(
-  matchId: string,
-  userId: string,
-): Promise<MyMatchPoints | null> {
-  if (!supabase) {
-    return mockHistory.some(
-      (match) => match.id === matchId && match.historyState === "FINISHED",
-    )
-      ? { outcome: "WIN", points: 4 }
-      : null;
-  }
-
-  const { data, error } = await supabase
-    .from("ranking_points")
-    .select("outcome, points")
-    .eq("match_id", matchId)
-    .eq("user_id", userId)
-    .maybeSingle<{ outcome: PointOutcome; points: number }>();
-  if (error) throw error;
-  return data;
 }
 
 /**
