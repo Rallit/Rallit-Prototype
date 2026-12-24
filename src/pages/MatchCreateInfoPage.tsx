@@ -49,7 +49,10 @@ import { useAuthContext } from "@/hooks/useAuthContext";
 // 코트 정보(HOME-03)를 채우지 않고 들어오면 코트 정보 화면으로 돌려보냅니다.
 // 참가비는 안내용 금액이고 결제는 하지 않습니다.
 
+/** 서버가 등록할 수 없다고 답했을 때 */
 const OPEN_FAILED_MESSAGE = "매치 등록에 실패했어요. 다시 시도해주세요";
+/** 답을 받지 못해 등록됐는지 알 수 없을 때 */
+const OPEN_UNKNOWN_MESSAGE = "매치 등록 여부를 확인하지 못했어요.";
 
 /** 서버가 알려 준 이유(RL 오류 코드의 한국어 문구)가 있으면 그것을, 아니면 기본 실패 문구를 보여 줍니다. */
 function openFailureMessage(error: unknown) {
@@ -119,7 +122,10 @@ function MatchInfoForm({ draft, onChange }: MatchInfoFormProps) {
   );
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [unknownOpen, setUnknownOpen] = useState(false);
+  // 답을 받지 못했으면 매치가 이미 열렸을 수 있습니다. 두 번 열지 않게 [매칭 시작]을 막고,
+  // 화면을 나가려 하면 매치 현황에서 확인하라고 알려 줍니다(HOME-04-02, 4115:38169).
+  const [outcomeUnknown, setOutcomeUnknown] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const ids = useId();
 
   useEffect(() => {
@@ -175,12 +181,16 @@ function MatchInfoForm({ draft, onChange }: MatchInfoFormProps) {
 
   function goBack() {
     if (submitting) return;
+    if (outcomeUnknown) {
+      setLeaveOpen(true);
+      return;
+    }
     if (fromCreateStep(location.state)) void navigate(-1);
     else void navigate(MATCH_CREATE_PATH, { replace: true });
   }
 
   async function submit() {
-    if (submitting) return;
+    if (submitting || outcomeUnknown) return;
     const input = toOpenMatchInput(draft, ntrpRange);
     if (!input) return;
     setSubmitting(true);
@@ -192,20 +202,22 @@ function MatchInfoForm({ draft, onChange }: MatchInfoFormProps) {
       void navigate(matchOpenedPath(matchId), { replace: true });
     } catch (error) {
       setSubmitting(false);
-      if (isOpenMatchOutcomeUnknown(error)) setUnknownOpen(true);
+      if (isOpenMatchOutcomeUnknown(error)) setOutcomeUnknown(true);
       else setFailure(openFailureMessage(error));
     }
   }
 
   function leaveToMatchStatus() {
-    setUnknownOpen(false);
+    setLeaveOpen(false);
     clearDraft();
     void navigate(MATCH_STATUS_PATH, { replace: true });
   }
 
+  const notice = outcomeUnknown ? OPEN_UNKNOWN_MESSAGE : failure;
   const ageChosen = info.anyAge || info.ageGroups.length > 0;
   const canSubmit =
     host !== null &&
+    !outcomeUnknown &&
     info.format !== null &&
     isRecruitValid(info, hostGender) &&
     ageChosen;
@@ -215,12 +227,12 @@ function MatchInfoForm({ draft, onChange }: MatchInfoFormProps) {
       header={<Header variant="subpage" title="매치 열기" onBack={goBack} />}
       footer={
         <div className="flex flex-col gap-medium py-inset-medium">
-          {failure && (
+          {notice && (
             <p
               role="alert"
               className="typography-caption-r-regular m-0 px-inset-large text-center text-fg-system-error"
             >
-              {failure}
+              {notice}
             </p>
           )}
           <BottomCTA
@@ -386,12 +398,12 @@ function MatchInfoForm({ draft, onChange }: MatchInfoFormProps) {
       </div>
 
       <ChoiceDialog
-        open={unknownOpen}
-        title="매치 등록 여부를 확인하지 못했어요."
+        open={leaveOpen}
+        title={OPEN_UNKNOWN_MESSAGE}
         description="매치가 이미 등록됐을 수 있어요. 나간 뒤 매치 현황에서 확인해 주세요."
         cancelLabel="돌아가기"
         confirmLabel="나가기"
-        onCancel={() => setUnknownOpen(false)}
+        onCancel={() => setLeaveOpen(false)}
         onConfirm={leaveToMatchStatus}
       />
     </PageLayout>
