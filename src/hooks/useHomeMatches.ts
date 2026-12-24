@@ -19,6 +19,10 @@ export type HomeMatchesStatus =
 
 type HomeMatchList = {
   key: string;
+  /** 첫 쪽을 불러온 차례. 같은 필터로 다시 불러온 목록과 구분합니다. */
+  run: number;
+  /** 첫 쪽을 불러온 시각 */
+  loadedAt: number;
   status: Exclude<HomeMatchesStatus, "loading">;
   matches: MatchCard[];
   hasMore: boolean;
@@ -40,8 +44,9 @@ export function useHomeMatches(userId: string, filter: HomeFilter | null) {
     if (!returning || !userId || !filter) return null;
     const key = listKey(userId, 0, filter);
     const kept = recallHomeList(key);
-    return kept && { key, status: "ready", ...kept };
+    return kept && { key, run: 0, status: "ready", ...kept };
   });
+  const lastRun = useRef(0);
   // 되살린 목록의 key. 필터가 한 번이라도 바뀌면 비워서 다시 불러오게 합니다.
   const restoredKey = useRef(list?.key ?? null);
   // 지금 불러오는 다음 쪽. 바닥에 여러 번 닿아도 같은 쪽을 두 번 부르지 않게 합니다.
@@ -59,15 +64,24 @@ export function useHomeMatches(userId: string, filter: HomeFilter | null) {
   useEffect(() => {
     if (key === null || key === restoredKey.current) return;
     restoredKey.current = null;
+    lastRun.current += 1;
+    const run = lastRun.current;
     let ignore = false;
     loadPage(null).then(
       (page) => {
-        if (!ignore) setList({ key, status: "ready", ...page });
+        if (ignore) return;
+        setList({ key, run, loadedAt: Date.now(), status: "ready", ...page });
       },
       () => {
-        if (!ignore) {
-          setList({ key, status: "error", matches: [], hasMore: false });
-        }
+        if (ignore) return;
+        setList({
+          key,
+          run,
+          loadedAt: Date.now(),
+          status: "error",
+          matches: [],
+          hasMore: false,
+        });
       },
     );
     return () => {
@@ -81,6 +95,7 @@ export function useHomeMatches(userId: string, filter: HomeFilter | null) {
     rememberHomeList(listKey(userId, 0, filter), {
       matches: current.matches,
       hasMore: current.hasMore,
+      loadedAt: current.loadedAt,
     });
   });
 
@@ -89,14 +104,14 @@ export function useHomeMatches(userId: string, filter: HomeFilter | null) {
   function loadMore() {
     const after = current?.matches.at(-1)?.id;
     if (!filter || !current?.hasMore || !after) return;
-    const request = `${current.key}:${after}`;
+    const request = `${current.run}:${after}`;
     if (loadingAfter.current === request) return;
     loadingAfter.current = request;
 
-    // 기다리는 동안 필터가 바뀌었으면(key가 다르면) 결과를 버립니다.
+    // 기다리는 동안 첫 쪽부터 다시 불러왔으면(run이 다르면) 결과를 버립니다.
     const update = (change: (before: HomeMatchList) => HomeMatchList) =>
       setList((before) =>
-        before && before.key === current.key ? change(before) : before,
+        before?.run === current.run ? change(before) : before,
       );
     update((before) => ({ ...before, status: "loadingMore" }));
     listHomeMatches(userId, filter, after).then(

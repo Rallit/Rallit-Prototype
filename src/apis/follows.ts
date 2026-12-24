@@ -76,19 +76,6 @@ export async function listFollowedIds(): Promise<string[]> {
   return (data as { followee_id: string }[]).map((row) => row.followee_id);
 }
 
-/** 이 플레이어를 관심 플레이어로 골랐는지. 공개 프로필의 하트 버튼이 씁니다. */
-export async function isFollowing(userId: string): Promise<boolean> {
-  if (!supabase) return mockFollowedIds().includes(userId);
-
-  const { data, error } = await supabase
-    .from("player_follows")
-    .select("followee_id")
-    .eq("followee_id", userId)
-    .maybeSingle<{ followee_id: string }>();
-  if (error) throw error;
-  return data !== null;
-}
-
 /** 관심 플레이어로 추가합니다. 이미 추가했으면 그대로 둡니다. */
 export async function followPlayer(userId: string): Promise<void> {
   if (!supabase) {

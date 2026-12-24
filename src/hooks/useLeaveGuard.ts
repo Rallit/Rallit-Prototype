@@ -15,11 +15,26 @@ function pushGuard() {
  * - requestLeave: 헤더 뒤로 가기. 고친 것이 없으면 바로 나갑니다.
  * - leave: 묻지 않고 나갑니다(나가기 버튼, 저장한 뒤).
  * - stay: 계속 작성합니다.
+ *
+ * saving이면 저장이 끝날 때까지 나가지 않습니다. 나가도 저장은 되는데 "적용되지 않아요"라고 묻게 되고,
+ * 저장이 끝난 뒤의 leave가 이미 떠난 화면에서 한 번 더 뒤로 가기 때문입니다.
  */
-export function useLeaveGuard(dirty: boolean, onLeave: () => void) {
+export function useLeaveGuard(
+  dirty: boolean,
+  saving: boolean,
+  onLeave: () => void,
+) {
   const [asking, setAsking] = useState(false);
   const guarded = useRef(false);
   const leaving = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     // 새로고침하면 쌓아 둔 기록 위에서 다시 시작합니다.
@@ -34,9 +49,9 @@ export function useLeaveGuard(dirty: boolean, onLeave: () => void) {
 
   const handleBack = useEffectEvent(() => {
     if (!guarded.current) return;
-    if (dirty && !leaving.current) {
+    if ((dirty || saving) && !leaving.current) {
       pushGuard();
-      setAsking(true);
+      if (!saving) setAsking(true);
       return;
     }
     guarded.current = false;
@@ -51,6 +66,7 @@ export function useLeaveGuard(dirty: boolean, onLeave: () => void) {
   }, []);
 
   function leave() {
+    if (!mounted.current) return;
     setAsking(false);
     if (!guarded.current) {
       onLeave();
@@ -62,6 +78,7 @@ export function useLeaveGuard(dirty: boolean, onLeave: () => void) {
   }
 
   function requestLeave() {
+    if (saving) return;
     if (dirty) setAsking(true);
     else leave();
   }

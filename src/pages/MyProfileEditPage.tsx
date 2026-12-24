@@ -110,7 +110,11 @@ function ProfileEditForm({ user, player, onDone }: ProfileEditFormProps) {
 
   const basicChanged = isBasicChanged(draft, initial);
   const preferencesChanged = isPreferencesChanged(draft, initial);
-  const guard = useLeaveGuard(basicChanged || preferencesChanged, onDone);
+  const guard = useLeaveGuard(
+    basicChanged || preferencesChanged,
+    saving,
+    onDone,
+  );
   const profileInput = toProfileInput(draft);
   const canSave =
     (basicChanged || preferencesChanged) &&
@@ -199,7 +203,10 @@ function ProfileEditForm({ user, player, onDone }: ProfileEditFormProps) {
         </div>
       }
     >
-      <div className="flex flex-col gap-extra-large pt-7 pb-extra-large">
+      <div
+        inert={saving}
+        className="flex flex-col gap-extra-large pt-7 pb-extra-large"
+      >
         <div className="flex flex-col gap-large">
           <ProfilePhotoButton imageSrc={user.profileImageUrl} />
           <FieldGroup title="기본 정보">

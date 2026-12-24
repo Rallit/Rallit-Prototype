@@ -19,7 +19,7 @@ import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
 // 플레이어 탭 > 소셜 (PLY-01-01)
-// [플레이어 찾기] 배너와 '나의 제안'(받은 제안 응답 대기 수, 보낸 제안 수) 카드가 있습니다.
+// [플레이어 찾기] 배너와 '나의 제안'(받은 제안 수, 보낸 제안 수) 카드가 있습니다.
 export default function PlayerSocialPage() {
   const navigate = useNavigate();
   const location = useLocation();

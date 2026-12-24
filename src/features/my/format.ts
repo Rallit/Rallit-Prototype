@@ -1,8 +1,4 @@
-import type {
-  CancelReason,
-  MatchCard,
-  MatchFormat,
-} from "@/apis/matches.types";
+import type { MatchCard, MatchFormat } from "@/apis/matches.types";
 import type { SocialProvider } from "@/apis/auth.types";
 import type { MatchHistoryItem } from "@/apis/my.types";
 import type { AgeGroup, Gender, Ntrp } from "@/apis/onboarding.types";
@@ -51,14 +47,6 @@ export const ntrpOptions: Ntrp[] = [
   "3.5",
   "4.0+",
 ];
-
-export const cancelReasonLabels: Record<CancelReason, string> = {
-  WEATHER: "날씨",
-  COURT_CHANGED: "코트 사정",
-  NOT_ENOUGH_PLAYERS: "인원 미달",
-  PERSONAL: "개인 사정",
-  OTHER: "기타",
-};
 
 /** "여성, 20대". 둘 다 없으면 null */
 export function formatGenderAge(
