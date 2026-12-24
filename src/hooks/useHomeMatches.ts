@@ -1,7 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useNavigationType } from "react-router";
 import { listHomeMatches } from "@/apis/home";
 import type { HomeFilter } from "@/apis/home.types";
 import type { MatchCard } from "@/apis/matches.types";
+import {
+  recallHomeList,
+  rememberHomeFilter,
+  rememberHomeList,
+} from "@/features/home/session";
 
 /**
  * - loading: 첫 쪽을 불러오는 중, error: 첫 쪽을 불러오지 못함
@@ -18,18 +24,30 @@ type HomeMatchList = {
   hasMore: boolean;
 };
 
+function listKey(userId: string, attempt: number, filter: HomeFilter) {
+  return JSON.stringify([userId, attempt, filter]);
+}
+
 /**
  * 홈 목록을 10개씩 불러와 이어 붙입니다. 필터나 정렬이 바뀌면 처음부터 다시 불러옵니다.
+ * 다른 화면에 갔다가 뒤로 가기로 돌아오면 보던 목록을 그대로 보여 줘 스크롤 위치가 유지됩니다.
  * filter가 null이면(저장한 필터를 읽는 중) 기다립니다.
  */
 export function useHomeMatches(userId: string, filter: HomeFilter | null) {
   const [attempt, setAttempt] = useState(0);
-  const [list, setList] = useState<HomeMatchList | null>(null);
+  const returning = useNavigationType() === "POP";
+  const [list, setList] = useState<HomeMatchList | null>(() => {
+    if (!returning || !userId || !filter) return null;
+    const key = listKey(userId, 0, filter);
+    const kept = recallHomeList(key);
+    return kept && { key, status: "ready", ...kept };
+  });
+  // 되살린 목록의 key. 필터가 한 번이라도 바뀌면 비워서 다시 불러오게 합니다.
+  const restoredKey = useRef(list?.key ?? null);
   // 지금 불러오는 다음 쪽. 바닥에 여러 번 닿아도 같은 쪽을 두 번 부르지 않게 합니다.
   const loadingAfter = useRef<string | null>(null);
 
-  const key =
-    userId && filter ? JSON.stringify([userId, attempt, filter]) : null;
+  const key = userId && filter ? listKey(userId, attempt, filter) : null;
   const current = list && list.key === key ? list : null;
 
   const loadPage = useEffectEvent((after: string | null) =>
@@ -39,7 +57,8 @@ export function useHomeMatches(userId: string, filter: HomeFilter | null) {
   );
 
   useEffect(() => {
-    if (key === null) return;
+    if (key === null || key === restoredKey.current) return;
+    restoredKey.current = null;
     let ignore = false;
     loadPage(null).then(
       (page) => {
@@ -55,6 +74,17 @@ export function useHomeMatches(userId: string, filter: HomeFilter | null) {
       ignore = true;
     };
   }, [key]);
+
+  const remember = useEffectEvent(() => {
+    if (!filter || !current || current.status === "error") return;
+    rememberHomeFilter(userId, filter);
+    rememberHomeList(listKey(userId, 0, filter), {
+      matches: current.matches,
+      hasMore: current.hasMore,
+    });
+  });
+
+  useEffect(() => remember(), [list]);
 
   function loadMore() {
     const after = current?.matches.at(-1)?.id;

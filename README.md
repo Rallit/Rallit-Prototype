@@ -18,10 +18,10 @@ npm run dev
 | ------------------ | ------------------------------------------------------------- |
 | `/`                | 첫 화면과 로그인. 로그인하면 온보딩이나 홈으로 갑니다         |
 | `/home`            | 홈 탭 (매치 찾기, 매치 상세, 매치 열기, 알림)                 |
-| `/players`         | 플레이어 탭 소셜 (아래 "플레이어 탭")                         |
+| `/players`         | 플레이어 탭 소셜 (아래 "화면과 경로")                         |
 | `/players/ranking` | 플레이어 탭 랭킹                                              |
 | `/matches`         | 매치 현황 탭 (신청·참가 관리, 결과 입력)                      |
-| `/my`              | 마이 탭 (내 프로필, 환불 관리, 지난 매치, 설정)               |
+| `/my`              | 마이 탭 (프로필 수정, 환불 관리, 지난 매치, 설정)             |
 | `/design-system`   | 색상, 타이포그래피, 컴포넌트 카탈로그 (서비스에서 링크 안 함) |
 
 ## AI와 함께 작업하기
@@ -52,37 +52,35 @@ cp .env.example .env.local
 
 무료 플랜은 일주일 동안 사용량이 적으면 프로젝트가 일시정지됩니다. 실험용 DB가 멈춰 있으면 Supabase 대시보드에서 다시 켭니다.
 
-## 플레이어 탭
+## 화면과 경로
 
-하단 탭의 플레이어(소셜, 랭킹)와 매치 현황입니다. Figma '피벗와프_회의 이후 수정'의 플레이어 탭 22개 화면을 옮겼습니다. 모두 로그인과 온보딩을 마친 뒤에 볼 수 있습니다.
+모든 화면은 Figma 정식 섹션을 옮겼습니다. 첫 화면과 온보딩을 뺀 나머지는 로그인과 온보딩을 마친 뒤에 볼 수 있습니다.
 
-### 화면과 경로
+| 탭        | 화면                                     | 경로                                                                      |
+| --------- | ---------------------------------------- | ------------------------------------------------------------------------- |
+| 홈        | 매치 찾기                                | `/home`                                                                   |
+| 홈        | 종료 매치 (결과를 입력할 매치 목록)      | `/matches/finished`                                                       |
+| 홈        | 매치 상세와 참가 신청                    | `/matches/:matchId`                                                       |
+| 홈        | 매치 열기, 매치 정보 입력, 열기 완료     | `/matches/new`, `/matches/new/info`, `/matches/:matchId/opened`           |
+| 홈        | 알림                                     | `/notifications`                                                          |
+| 플레이어  | 소셜                                     | `/players`                                                                |
+| 플레이어  | 나와 맞는 플레이어                       | `/players/matching`                                                       |
+| 플레이어  | 공개 프로필                              | `/players/:userId`                                                        |
+| 플레이어  | 경기 제안                                | `/players/:userId/propose` (`?ranking=1`이면 랭킹 매치로 제안)            |
+| 플레이어  | 받은 제안, 보낸 제안 전체보기            | `/players/proposals/received`, `/players/proposals/sent`                  |
+| 플레이어  | 받은 제안 상세                           | `/proposals/:proposalId`                                                  |
+| 플레이어  | 랭킹, 랭킹 매치 상대 찾기, 관심 플레이어 | `/players/ranking`, `/players/ranking/find`, `/players/ranking/following` |
+| 매치 현황 | 매치 현황, 참여 대기 전체보기            | `/matches`, `/matches/waiting`                                            |
+| 매치 현황 | 내가 연 매치 관리                        | `/matches/:matchId/manage`                                                |
+| 매치 현황 | 내가 신청한 매치의 진행 상황             | `/matches/:matchId/status`                                                |
+| 매치 현황 | 결과 기록                                | `/matches/:matchId/result`                                                |
+| 마이      | 마이, 프로필 수정, 설정                  | `/my`, `/my/profile/edit`, `/my/settings`                                 |
+| 마이      | 지난 매치, 매치 결과                     | `/my/matches`, `/my/matches/:matchId`                                     |
+| 마이      | 환불 관리, 계좌 수정 (화면만 있음)       | `/my/refunds`, `/my/refunds/account`                                      |
 
-| 화면                                         | 경로                                                           |
-| -------------------------------------------- | -------------------------------------------------------------- |
-| 소셜 (첫 진입, 받은·보낸 제안, 함께 친 사람) | `/players`                                                     |
-| 프로필 완성하기                              | `/players/profile-setup`                                       |
-| 나와 맞는 플레이어                           | `/players/matching`                                            |
-| 플레이어 프로필                              | `/players/:userId`                                             |
-| 경기 제안 시트                               | `/players/:userId/propose` (`?ranking=1`이면 랭킹 매치로 제안) |
-| 받은 제안                                    | `/proposals/:proposalId`                                       |
-| 플레이어 랭킹 (주 시작, 정렬)                | `/players/ranking`                                             |
-| 랭킹 매치 상대 찾기                          | `/players/ranking/find`                                        |
-| 매치 현황                                    | `/matches`                                                     |
-| 참여 대기 전체보기                           | `/matches/waiting`                                             |
-| 결과 입력                                    | `/matches/:matchId/result`                                     |
-| 결과 확인                                    | `/matches/:matchId/confirm`                                    |
-| 이의 제기 (스코어, 승패, 경기 안 함, 기타)   | `/matches/:matchId/dispute`                                    |
-| 결과 수정 요청 받음                          | `/matches/:matchId/correction`                                 |
-| 랭킹 변화                                    | `/matches/:matchId/ranking-change`                             |
+`/matches/:matchId/confirm`, `/dispute`, `/correction`, `/ranking-change`는 예전 세트 방식으로 입력한 결과에만 쓰는 화면입니다. 결제는 붙이지 않아서 수락하면 바로 참가가 확정되고, 환불 목록은 실제 앱에서 늘 비어 있습니다.
 
-홈과 마이 탭은 이번 범위가 아니라 안내만 있습니다. 매치 상세·개설, 호스트의 신청 수락·거절, 알림, 운영진 판정 화면도 아직 없습니다.
-
-데이터는 Supabase DB 함수(RPC)로 읽고 씁니다. 테이블과 함수는 `supabase/migrations/2026112923*`, `20261130*` 파일에 있습니다.
-
-### 체험용 데이터 채우기
-
-새로 가입한 사용자는 주고받은 제안과 경기 기록이 없어 화면이 비어 있습니다. 소셜 첫 화면의 '체험용 데이터 채우기'를 누르면 받은 제안, 보낸 제안, 끝난 경기, 결과 입력·확인·수정 요청, 입금 대기, 수락 대기, 랭킹 기록을 가짜 플레이어와 함께 만들어 줍니다. 한 사람에게 한 번만 만들 수 있습니다. SQL로 만드는 방법은 [scripts/seed/README.md](scripts/seed/README.md)에 있습니다.
+데이터는 Supabase DB 함수(RPC)로 읽고 씁니다. 테이블과 함수는 `supabase/migrations/`에 있습니다.
 
 ### 목데이터 자동 갱신
 

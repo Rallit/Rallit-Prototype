@@ -47,12 +47,6 @@ export function formatMatchDateTime(iso: string) {
   return `${month}.${day} (${weekday}) ${time}`;
 }
 
-/** "11.20" */
-export function formatMonthDay(iso: string) {
-  const { month, day } = seoulParts(new Date(iso));
-  return `${month}.${day}`;
-}
-
 /** 서울 날짜 기준으로 며칠 남았는지. 오늘이면 "D-day" */
 export function formatDday(iso: string, now = new Date()) {
   const target = seoulParts(new Date(iso));
