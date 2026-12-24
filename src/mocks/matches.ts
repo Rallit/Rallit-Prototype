@@ -101,6 +101,7 @@ export function mockMyMatches(): MyMatch[] {
       paymentDueAt: null,
       paidAt: null,
       statusChangedAt: hoursFromNow(-48),
+      underfilledState: null,
     },
     {
       id: "mock-match-confirmed",
@@ -128,6 +129,7 @@ export function mockMyMatches(): MyMatch[] {
       paymentDueAt: null,
       paidAt: null,
       statusChangedAt: hoursFromNow(-20),
+      underfilledState: null,
     },
     {
       id: "mock-match-canceled",
@@ -157,6 +159,7 @@ export function mockMyMatches(): MyMatch[] {
       paymentDueAt: null,
       paidAt: null,
       statusChangedAt: hoursFromNow(-20),
+      underfilledState: null,
     },
     {
       id: "mock-match-pending",
@@ -184,6 +187,7 @@ export function mockMyMatches(): MyMatch[] {
       paymentDueAt: null,
       paidAt: null,
       statusChangedAt: hoursFromNow(-3),
+      underfilledState: null,
     },
     {
       id: "mock-match-rejected",
@@ -211,6 +215,7 @@ export function mockMyMatches(): MyMatch[] {
       paymentDueAt: null,
       paidAt: null,
       statusChangedAt: hoursFromNow(-24),
+      underfilledState: null,
     },
   ];
 }

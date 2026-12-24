@@ -56,7 +56,6 @@ type MatchProposalRow = {
   ntrp_max: number | null;
   capacity: number;
   active_count: number;
-  recruit_closes_at: string | null;
   message: string | null;
   respond_by: string;
   responded_at: string | null;
@@ -114,7 +113,6 @@ function toMatchProposal(row: MatchProposalRow): MatchProposal {
     ntrpMax: row.ntrp_max,
     capacity: row.capacity,
     activeCount: row.active_count,
-    recruitClosesAt: row.recruit_closes_at,
     participants: (row.participants ?? []).map(toParticipant),
     message: row.message,
     respondBy: row.respond_by,
@@ -176,7 +174,6 @@ function mockSentProposal(input: SendProposalInput): MatchProposal {
       ntrpMax: match?.ntrpMax ?? null,
       capacity: match?.capacity ?? 2,
       activeCount: match?.activeCount ?? 1,
-      recruitClosesAt: match?.recruitClosesAt ?? null,
       participants: [host],
       respondBy: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
     };
@@ -209,7 +206,6 @@ function mockSentProposal(input: SendProposalInput): MatchProposal {
     ntrpMax: null,
     capacity: input.format === "SINGLES" || input.format === "RALLY" ? 2 : 4,
     activeCount: 1,
-    recruitClosesAt: null,
     participants: [host],
     respondBy: new Date(respondBy).toISOString(),
   };

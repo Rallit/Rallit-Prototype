@@ -87,6 +87,14 @@ export type MatchCard = {
   courtLongitude: number | null;
 };
 
+/**
+ * 인원 미달 단계: 1차 모집 마감(시작 24시간 전)이 지났는데 정원이 안 찬 매치입니다.
+ * 모집은 어느 쪽이든 최종 마감(시작 1시간 전)까지 이어집니다.
+ * - UNDECIDED: 호스트가 아직 후속 조치를 고르지 않음
+ * - EXTENDED: 호스트가 모집 연장을 고름
+ */
+export type UnderfilledState = "UNDECIDED" | "EXTENDED";
+
 /** 매치 현황·참여 대기 화면의 내 참가 기록 한 줄입니다. */
 export type MyMatch = MatchCard & {
   myStatus: ParticipantStatus;
@@ -97,16 +105,12 @@ export type MyMatch = MatchCard & {
   paidAt: string | null;
   /** 상태가 바뀐 시각. 끝난 신청은 이 시각부터 7일 동안만 목록에 나옵니다. */
   statusChangedAt: string;
+  /** 인원 미달이 아니면 null */
+  underfilledState: UnderfilledState | null;
 };
 
 export type OpenMatchFilter = {
   matchType?: MatchType;
   /** 내가 연 매치만 볼 때(경기 제안 시트의 '내가 연 매치에서 고르기') */
   hostId?: string;
-};
-
-/** 경기에 확정된 참가자 한 명 (결과 입력의 상대 이름과 복식 파트너 고르기) */
-export type MatchPlayer = {
-  userId: string;
-  nickname: string;
 };

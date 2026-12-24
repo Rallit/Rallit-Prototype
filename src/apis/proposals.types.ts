@@ -55,8 +55,6 @@ export type MatchProposal = {
   capacity: number;
   /** 자리를 차지한 인원. '새로 입력' 제안은 수락 전까지 보낸 사람 1명 */
   activeCount: number;
-  /** 기존 매치의 모집 마감 시각. '새로 입력' 제안은 null */
-  recruitClosesAt: string | null;
   /** 참가자. 호스트가 먼저 옵니다. */
   participants: ProposalParticipant[];
   message: string | null;

@@ -13,6 +13,7 @@ import { FilterChip } from "@/design-system/FilterChip";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
 import { TextButton } from "@/design-system/TextButton";
+import { matchConditionDetails } from "@/features/home/labels";
 import { matchDetailPath } from "@/features/match/paths";
 import { matchStateLabels } from "@/features/match/status";
 import {
@@ -20,9 +21,7 @@ import {
   formatCareer,
   formatMatchDateTime,
   formatNtrp,
-  formatNtrpRange,
   formatWon,
-  matchFormatLabels,
   shortDistrict,
 } from "@/features/player/format";
 import {
@@ -73,7 +72,7 @@ async function loadFind(userId: string) {
 }
 
 // 랭킹 매치 상대 찾기(PLY-05-03 3156:22905): 필터(NTRP 범위·지역·이번 주), 열린 랭킹 매치(눌러서 매치 상세),
-// 랭킹 매치 제안을 받는 플레이어([경기 제안]은 '랭킹 매치로 제안'을 켠 제안 시트), 랭킹 매치 직접 열기.
+// 랭킹 매치 제안을 받는 플레이어([제안]은 '랭킹 매치로 제안'을 켠 제안 시트), 랭킹 매치 직접 열기.
 export default function RankingFindPage() {
   const navigate = useNavigate();
   // 상대에게 제안을 보내면 이 화면으로 돌아와 토스트를 띄웁니다.
@@ -177,10 +176,7 @@ export default function RankingFindPage() {
                       to={matchDetailPath(match.id)}
                       dateLabel={formatMatchDateTime(match.startsAt)}
                       courtName={match.courtName}
-                      details={[
-                        matchFormatLabels[match.format],
-                        formatNtrpRange(match.ntrpMin, match.ntrpMax),
-                      ]}
+                      details={matchConditionDetails(match)}
                       priceLabel={
                         match.feePerPerson > 0
                           ? formatWon(match.feePerPerson)

@@ -2,7 +2,7 @@ import type { MatchCard } from "@/apis/matches.types";
 import { formatNtrpRange, matchFormatLabels } from "@/features/player/format";
 import { clockLabel, seoulTime } from "./time";
 
-// 홈 목록, 결과 입력 배너, 매치 상세에 보여 줄 글자입니다.
+// 홈 목록, 종료 매치, 매치 상세에 보여 줄 글자입니다.
 
 type FormatCondition = Pick<
   MatchCard,
@@ -24,17 +24,13 @@ export function matchFormatCondition(match: FormatCondition) {
 }
 
 /** 매치 카드와 상세의 조건 줄. 예: ["혼합복식", "NTRP 2.0 이상"] */
-export function matchConditionDetails(match: MatchCard) {
+export function matchConditionDetails(
+  match: FormatCondition & Pick<MatchCard, "ntrpMin" | "ntrpMax">,
+) {
   return [
     matchFormatCondition(match),
     formatNtrpRange(match.ntrpMin, match.ntrpMax),
   ];
-}
-
-/** 결과 입력 배너의 일시. 예: "11월 27일(토) 14:00-16:00" */
-export function bannerDateLabel(startsAt: string, endsAt: string) {
-  const { month, day, weekday } = seoulTime(startsAt);
-  return `${month}월 ${day}일(${weekday}) ${clockLabel(startsAt)}-${clockLabel(endsAt)}`;
 }
 
 /** "14시", 분이 있으면 "14시 30분" */

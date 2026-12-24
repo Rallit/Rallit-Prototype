@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { listFollowedPlayers } from "@/apis/follows";
 import { getPlayerRanking } from "@/apis/rankings";
-import type { PlayerRankingPeriod } from "@/apis/rankings.types";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { TabLayout } from "@/components/common/TabLayout";
 import { PlayerTabHeader } from "@/components/player/PlayerTabHeader";
@@ -19,8 +18,10 @@ import { playerProfilePath } from "@/features/player/paths";
 import {
   pointsToNextRank,
   rankingPeriods,
+  readRankingView,
   weekEndDdayLabel,
-  type RankingSort,
+  writeRankingView,
+  type RankingView,
 } from "@/features/ranking/period";
 import {
   FOLLOWING_PLAYERS_PATH,
@@ -45,8 +46,15 @@ export default function PlayerRankingPage() {
   const { authState } = useAuthContext();
   const myUserId =
     authState.status === "authenticated" ? authState.user.id : "";
-  const [period, setPeriod] = useState<PlayerRankingPeriod>("MONTH");
-  const [sort, setSort] = useState<RankingSort>("POINTS");
+  // 기간과 정렬은 주소에 둡니다. 상대 프로필을 보고 돌아와도 고른 값이 그대로입니다.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { period, sort } = readRankingView(searchParams);
+  const changeView = (view: Partial<RankingView>) =>
+    setSearchParams(
+      (current) =>
+        writeRankingView(current, { ...readRankingView(current), ...view }),
+      { replace: true, preventScrollReset: true },
+    );
   const [ranking, reloadRanking] = useAsyncResource("ranking", loadRankings);
   const [follows, reloadFollows] = useAsyncResource(
     "follows",
@@ -119,7 +127,6 @@ export default function PlayerRankingPage() {
                         pointsToNext={
                           me ? pointsToNextRank(data.WEEK, me) : null
                         }
-                        onFind={goFind}
                       />
                     ),
                   },
@@ -136,7 +143,7 @@ export default function PlayerRankingPage() {
                     key={option.value}
                     label={option.label}
                     selected={period === option.value}
-                    onClick={() => setPeriod(option.value)}
+                    onClick={() => changeView({ period: option.value })}
                   />
                 ))}
               </div>
@@ -145,7 +152,7 @@ export default function PlayerRankingPage() {
                 period={period}
                 rows={data[period]}
                 sort={sort}
-                onSortChange={setSort}
+                onSortChange={(next) => changeView({ sort: next })}
                 onOpenPlayer={openPlayer}
               />
             </>

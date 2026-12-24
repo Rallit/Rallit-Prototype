@@ -11,7 +11,12 @@ type CtaToastProps = {
 export function CtaToast({ message, icon, onDismiss }: CtaToastProps) {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(97px+env(safe-area-inset-bottom,0px))] z-20 flex justify-center px-unit-16">
-      <Toast message={message} icon={icon} onDismiss={onDismiss} />
+      <Toast
+        message={message}
+        icon={icon}
+        onDismiss={onDismiss}
+        className="max-w-full min-w-0"
+      />
     </div>
   );
 }

@@ -15,12 +15,11 @@ import {
   SENT_PROPOSALS_PATH,
   readSocialToast,
 } from "@/features/player/paths";
-import { pendingReceived, sentProposals } from "@/features/social/format";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
 // 플레이어 탭 > 소셜 (PLY-01-01)
-// [플레이어 찾기] 배너와 '나의 제안'(받은 제안 응답 대기 수, 보낸 제안 수) 카드가 있습니다.
+// [플레이어 찾기] 배너와 '나의 제안'(받은 제안 수, 보낸 제안 수) 카드가 있습니다.
 export default function PlayerSocialPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,12 +38,17 @@ export default function PlayerSocialPage() {
   }, [hasRouteToast, navigate]);
 
   const proposals = resource.status === "ready" ? resource.data : null;
-  const receivedCount = proposals ? pendingReceived(proposals).length : null;
-  const sentCount = proposals ? sentProposals(proposals).length : null;
+  // 전체보기 화면의 "전체 N건"과 같은 수입니다.
+  const receivedCount = proposals
+    ? proposals.filter((item) => item.direction === "RECEIVED").length
+    : null;
+  const sentCount = proposals
+    ? proposals.filter((item) => item.direction === "SENT").length
+    : null;
 
   return (
     <TabLayout header={<PlayerTabHeader />}>
-      <div className="flex flex-col gap-large pt-inset-small pb-inset-extra-large">
+      <div className="flex flex-col gap-unit-20 pt-inset-medium pb-inset-extra-large">
         <FindPlayersBanner to={MATCHING_PLAYERS_PATH} />
 
         <section className="flex flex-col gap-small">

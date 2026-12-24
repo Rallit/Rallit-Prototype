@@ -52,9 +52,13 @@ export function MatchCard({
           </span>
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-inset-micro">
+      <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
         <div className="flex flex-col gap-small">
-          {badges && <div className="flex flex-wrap gap-micro">{badges}</div>}
+          {badges && (
+            <div className="flex min-h-[26px] flex-wrap items-center gap-micro">
+              {badges}
+            </div>
+          )}
           <div className="flex flex-col">
             <strong className="typography-label-l-bold truncate text-fg-neutral-default">
               {dateLabel}
@@ -71,13 +75,7 @@ export function MatchCard({
                 key={detail}
                 className="flex min-w-0 items-center gap-micro"
               >
-                {index > 0 && (
-                  <Divider
-                    orientation="vertical"
-                    length={16}
-                    className="h-3!"
-                  />
-                )}
+                {index > 0 && <Divider orientation="vertical" length={16} />}
                 <span className="typography-label-r-medium truncate text-fg-neutral-tertiary">
                   {detail}
                 </span>

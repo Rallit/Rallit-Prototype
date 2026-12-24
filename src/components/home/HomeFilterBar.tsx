@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import filterIcon from "../../../assets/icons/filter.svg";
 import type { HomeSort } from "@/apis/home.types";
-import { DropdownMenu } from "@/design-system/DropdownMenu";
+import { SelectionMenu } from "@/components/common/SelectionMenu";
 import { FilterChip } from "@/design-system/FilterChip";
 import { homeSortOptions } from "@/features/home/filter";
 
@@ -36,37 +36,50 @@ export function HomeFilterBar({
   onToggleRanking,
 }: HomeFilterBarProps) {
   const [sortOpen, setSortOpen] = useState(false);
+  const sortButton = useRef<HTMLButtonElement>(null);
   const sortLabel =
     homeSortOptions.find((option) => option.value === sort)?.label ?? "";
 
+  function closeSort() {
+    setSortOpen(false);
+    sortButton.current?.focus({ preventScroll: true });
+  }
+
   return (
-    <div className="relative flex w-full items-center gap-micro">
-      <button
-        type="button"
-        aria-label={`정렬: ${sortLabel}`}
-        aria-haspopup="menu"
-        aria-expanded={sortOpen}
-        onClick={() => setSortOpen((open) => !open)}
-        className="box-border grid size-9 shrink-0 cursor-pointer appearance-none place-items-center rounded-pill border-0 bg-neutral-default p-0 inset-ring inset-ring-stroke-neutral-default"
-      >
-        <span className="relative block size-5">
-          <img
-            src={filterIcon}
-            alt=""
-            className="absolute top-[3px] left-[3.5px] block"
+    <div className="flex w-full items-center gap-micro">
+      {/* 메뉴는 연 버튼과 같은 칸에 두어 버튼을 다시 눌러 닫을 수 있게 합니다. */}
+      <div className="relative shrink-0">
+        <button
+          ref={sortButton}
+          type="button"
+          aria-label={`정렬: ${sortLabel}`}
+          aria-haspopup="menu"
+          aria-expanded={sortOpen}
+          onClick={() => setSortOpen((open) => !open)}
+          className="box-border grid size-9 cursor-pointer appearance-none place-items-center rounded-pill border-0 bg-neutral-default p-0 inset-ring inset-ring-stroke-neutral-default"
+        >
+          <span className="relative block size-5">
+            <img
+              src={filterIcon}
+              alt=""
+              className="absolute top-[3px] left-[3.5px] block"
+            />
+          </span>
+        </button>
+        {sortOpen && (
+          <SelectionMenu
+            label="정렬"
+            options={homeSortOptions}
+            value={sort}
+            onSelect={(value) => {
+              closeSort();
+              onSort(value);
+            }}
+            onClose={closeSort}
+            className="top-10 left-0 w-40"
           />
-        </span>
-      </button>
-      <DropdownMenu
-        open={sortOpen}
-        label="정렬"
-        onClose={() => setSortOpen(false)}
-        className="top-[42px] left-0 w-auto! min-w-[120px] whitespace-nowrap"
-        items={homeSortOptions.map((option) => ({
-          label: option.label,
-          onSelect: () => onSort(option.value),
-        }))}
-      />
+        )}
+      </div>
       <div className="flex min-w-0 flex-1 items-center gap-micro overflow-x-auto scrollbar-none">
         <FilterChip
           label={dateLabel}

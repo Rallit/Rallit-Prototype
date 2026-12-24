@@ -32,6 +32,7 @@
 | -------------------------- | -------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
 | `rallit-refresh-mock-data` | 매시 5분                   | 시드 플레이어끼리의 지난 경기와 앞으로 2주 매치 채우기 | `select cron.unschedule('rallit-refresh-mock-data');` |
 | `rallit-mock-bot`          | 5분마다                    | 시드 플레이어가 테스터에게 반응하고 먼저 제안          | `select cron.unschedule('rallit-mock-bot');`          |
+| `rallit-settle-matches`    | 5분마다(2분부터)           | 모집 마감과 인원 미달 처리(시드용이 아니라 켜 둠)      | `select cron.unschedule('rallit-settle-matches');`    |
 | `rallit-cron-log-cleanup`  | 매일 04:10 UTC(서울 13:10) | 7일보다 오래된 pg_cron 실행 기록과 봇 기록 지우기      | `select cron.unschedule('rallit-cron-log-cleanup');`  |
 
 다시 켜는 방법은 각 절에 있습니다. 같은 이름으로 `cron.schedule`을 다시 부르면 하나만 남습니다.
@@ -104,6 +105,7 @@ select cron.schedule('rallit-refresh-mock-data', '5 * * * *', 'select private.re
 - '체험용 데이터 채우기'로 만든 행(`is_demo`가 true)에는 반응하지 않습니다. 체험용 데이터는 처음 만든 모습 그대로 둡니다. 이 표시가 생기기 전의 행(`is_demo`가 비어 있음)은 '체험용 데이터를 만든 시각 이전의 일'로 거릅니다.
 - 정원 초과, 모집 끝남처럼 알려진 상태 충돌만 거절 등으로 대신 처리합니다. 그 밖의 오류는 아무것도 바꾸지 않고 `private.bot_failures`에 남기며, 그 대상은 기록이 지워질 때(7일)까지 다시 시도하지 않습니다.
 - 한 번 실행할 때 종류마다 20건까지 처리합니다.
+- 시드 호스트 매치도 인원 미달 규칙을 따릅니다(migration `20261224120000_update_match_recruit_rules`). 확정 게스트가 있으면 시작 1시간 전에 지금 인원으로 진행하고, 없으면 취소하지 않고 시작 시각까지 그대로 둡니다. 봇은 인원 미달 후속 조치를 고르지 않습니다.
 
 지금 바로 한 번 실행하기와 상태 확인:
 

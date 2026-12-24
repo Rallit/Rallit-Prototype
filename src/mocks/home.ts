@@ -1,4 +1,4 @@
-import type { MatchParticipant } from "@/apis/home.types";
+import type { FinishedMatch, MatchParticipant } from "@/apis/home.types";
 import type { MatchCard } from "@/apis/matches.types";
 
 // Supabase가 없을 때 홈과 매치 상세가 한 번씩 그려질 정도의 최소 목 데이터입니다.
@@ -132,6 +132,32 @@ export function mockHomeMatches(): MatchCard[] {
   ];
 }
 
+/** 종료 매치 목록. 결과 기록 목 경기(mocks/matchResults.ts)와 같은 매치라 눌러 볼 수 있습니다. */
+export function mockFinishedMatches(): FinishedMatch[] {
+  const hoursAgo = (hours: number) => {
+    const date = new Date(Date.now() - hours * HOUR);
+    date.setMinutes(0, 0, 0);
+    return date;
+  };
+  const endsAt = hoursAgo(22);
+  return [
+    {
+      matchId: "mock-result-input",
+      matchType: "RANKING",
+      format: "SINGLES",
+      startsAt: hoursAgo(24).toISOString(),
+      endsAt: endsAt.toISOString(),
+      closesAt: new Date(endsAt.getTime() + 72 * HOUR).toISOString(),
+      courtName: "망원한강공원 테니스장",
+      feePerPerson: 12000,
+      ntrpMin: 3,
+      ntrpMax: 3,
+      sameGenderOnly: false,
+      hostGender: null,
+    },
+  ];
+}
+
 const mockNicknames: Record<string, string> = {
   "mock-player-1": "민준",
   "mock-player-2": "지우",
@@ -151,6 +177,7 @@ export function mockMatchParticipants(match: MatchCard): MatchParticipant[] {
       nickname: mockNicknames[userId] ?? "플레이어",
       ntrp: index === 0 ? "3.0" : "2.5",
       tennisStartedOn: index === 0 ? "2022-03" : "2024-05",
+      gender: index % 2 === 0 ? "MALE" : "FEMALE",
       isHost: userId === match.hostId,
     }));
 }

@@ -17,7 +17,7 @@ export function LnbTabs({ tabs, ariaLabel }: LnbTabsProps) {
   return (
     <nav
       aria-label={ariaLabel}
-      className="box-border flex h-14 w-full items-center gap-micro px-inset-large"
+      className="box-border flex w-full items-center gap-micro px-inset-large"
     >
       {tabs.map((tab) => (
         <NavLink

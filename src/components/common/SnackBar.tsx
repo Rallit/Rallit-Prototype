@@ -18,7 +18,7 @@ type SnackBarProps = {
 };
 
 // Figma SnackBar(1799:11245, PLY-03-02 3195:33779, MCH-02-02 3272:34464)입니다.
-// 저절로 닫히지 않고, [취소]나 X를 눌러야 닫힙니다.
+// 저절로 닫히지 않고, [취소]나 X를 눌러야 닫힙니다. 문구가 길면 두 줄까지 보여 줍니다.
 export function SnackBar({ snackBar, onClose, bottom = "tab" }: SnackBarProps) {
   const position =
     bottom === "tab"
@@ -33,8 +33,8 @@ export function SnackBar({ snackBar, onClose, bottom = "tab" }: SnackBarProps) {
       className={`pointer-events-none fixed inset-x-0 z-20 flex justify-center px-unit-16 ${position}`}
     >
       {snackBar && (
-        <div className="pointer-events-auto box-border flex h-12 w-full max-w-[343px] items-center gap-medium rounded-lg bg-neutral-default px-inset-large py-inset-medium shadow-toast">
-          <span className="typography-body-medium min-w-0 flex-1 truncate text-fg-neutral-default">
+        <div className="pointer-events-auto box-border flex min-h-12 max-w-[343px] min-w-0 items-center gap-medium rounded-lg bg-neutral-default px-inset-large shadow-toast">
+          <span className="typography-body-medium my-unit-12 line-clamp-2 min-w-0 flex-1 text-fg-neutral-default">
             {snackBar.message}
           </span>
           {snackBar.actionLabel && snackBar.onAction && (
@@ -47,10 +47,14 @@ export function SnackBar({ snackBar, onClose, bottom = "tab" }: SnackBarProps) {
               {snackBar.actionLabel}
             </ActionButton>
           )}
-          <Divider orientation="vertical" className="h-12!" />
+          <Divider
+            orientation="vertical"
+            className="h-auto! min-h-12 self-stretch"
+          />
           <IconButton
             aria-label="닫기"
             icon={closeIcon}
+            iconClassName="size-6"
             className="-mx-2.5"
             onClick={onClose}
           />

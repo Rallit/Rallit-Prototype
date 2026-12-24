@@ -30,10 +30,11 @@ export function RecommendedPlayerCard({
     <Link
       to={to}
       aria-label={`${nickname} 프로필 보기`}
-      className={`box-border flex h-[174px] min-w-0 flex-col justify-between rounded-md border border-solid border-stroke-neutral-weak bg-neutral-default p-inset-large no-underline ${className ?? ""}`}
+      className={`box-border flex min-h-[174px] min-w-0 flex-col justify-between rounded-md border border-solid border-stroke-neutral-weak bg-neutral-default p-inset-large no-underline ${className ?? ""}`}
     >
       <span className="flex flex-col gap-small">
-        <span className="flex items-start justify-between gap-micro">
+        {/* 폭 320처럼 좁아서 배지가 안 들어가면 프로필 아래 줄로 내려갑니다. */}
+        <span className="flex flex-wrap items-start justify-between gap-micro">
           <Profile size="S" />
           {badge && <Badge variant={badgeVariant}>{badge}</Badge>}
         </span>

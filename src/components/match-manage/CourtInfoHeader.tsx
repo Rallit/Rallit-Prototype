@@ -25,7 +25,7 @@ export function CourtInfoHeader({
       {badge}
       <Link
         to={detailPath}
-        className="flex items-center justify-between gap-small no-underline"
+        className="flex items-start justify-between gap-medium no-underline"
       >
         <span className="flex min-w-0 flex-col gap-micro">
           <h2 className="typography-heading-bold m-0 truncate text-fg-neutral-default">

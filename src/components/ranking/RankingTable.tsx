@@ -64,13 +64,13 @@ export function RankingTable({
           </div>
         </div>
       ) : (
-        <ol className="m-0 flex list-none flex-col p-0">
+        <ol className="m-0 flex list-none flex-col gap-micro p-0">
           {items.map((item) =>
             item.kind === "gap" ? (
               <li
                 key={item.key}
                 aria-hidden="true"
-                className="flex justify-center overflow-hidden py-1.5"
+                className="flex h-3 items-center justify-center overflow-hidden"
               >
                 <img src={dashedLine} alt="" className="block shrink-0" />
               </li>
@@ -106,7 +106,7 @@ function RankingRow({
     <button
       type="button"
       onClick={onOpen}
-      className={`flex w-full cursor-pointer appearance-none items-center gap-medium rounded-md border-0 px-inset-small py-2.5 text-start ${row.isMe ? "bg-secondary-inverse" : "bg-transparent"}`}
+      className={`box-border flex h-[60px] w-full cursor-pointer appearance-none items-center gap-medium rounded-md border-0 px-inset-small py-0 text-start ${row.isMe ? "bg-secondary-inverse" : "bg-transparent"}`}
     >
       <span className="typography-label-l-bold w-6 shrink-0 text-center text-fg-neutral-default">
         {rank}

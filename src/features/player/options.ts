@@ -1,8 +1,8 @@
 import type { MatchFormat } from "@/apis/matches.types";
-import type { ReviewTag, TimeSlot } from "@/apis/players.types";
+import type { TimeSlot } from "@/apis/players.types";
 import { matchFormatLabels, timeSlotLabels } from "./format";
 
-// 활동 지역·선호 시간대·경기 방식 선택지와 후기 태그 정렬입니다.
+// 활동 지역·선호 시간대·경기 방식 선택지입니다.
 
 /** 서울 자치구. DB의 활동 지역 검사와 같은 목록입니다. */
 export const SEOUL_DISTRICTS = [
@@ -48,11 +48,4 @@ export function toggleValue<T>(values: readonly T[], value: T): T[] {
   return values.includes(value)
     ? values.filter((item) => item !== value)
     : [...values, value];
-}
-
-/** 많이 받은 후기 태그 순서 */
-export function sortReviewTags(counts: Partial<Record<ReviewTag, number>>) {
-  return (Object.entries(counts) as [ReviewTag, number][])
-    .filter(([, count]) => count > 0)
-    .sort((a, b) => b[1] - a[1]);
 }

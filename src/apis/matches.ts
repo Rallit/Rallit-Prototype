@@ -1,19 +1,19 @@
 import { supabase } from "@/lib/supabase";
 import { mockCourts, mockMyMatches, mockOpenMatches } from "@/mocks/matches";
-import { mockMatchPlayers, mockResultMatchCards } from "@/mocks/matchResults";
+import { mockResultMatchCards } from "@/mocks/matchResults";
 import type { AgeGroup, Gender } from "./onboarding.types";
 import type {
   CancelReason,
   Court,
   MatchCard,
   MatchFormat,
-  MatchPlayer,
   MatchState,
   MatchType,
   MyMatch,
   OpenMatchFilter,
   ParticipantSource,
   ParticipantStatus,
+  UnderfilledState,
 } from "./matches.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
@@ -66,13 +66,14 @@ type MyMatchRow = Omit<MatchCardRow, "id"> & {
   status_changed_at: string;
 };
 
-/** list_my_match_status 함수가 돌려주는 한 행입니다. 매치 카드 칼럼이 모두 있습니다. */
+/** list_my_match_progress 함수가 돌려주는 한 행입니다. 매치 카드 칼럼이 모두 있습니다. */
 type MyMatchStatusRow = Omit<MatchCardRow, "id"> & {
   match_id: string;
   my_status: ParticipantStatus;
   my_source: ParticipantSource;
   is_host: boolean;
   status_changed_at: string;
+  underfilled_state: UnderfilledState | null;
 };
 
 function toCoordinate(value: number | string | null | undefined) {
@@ -126,6 +127,7 @@ function toMyMatch(row: MyMatchRow): MyMatch {
     paymentDueAt: row.payment_due_at,
     paidAt: row.paid_at,
     statusChangedAt: row.status_changed_at,
+    underfilledState: null,
   };
 }
 
@@ -138,6 +140,7 @@ function toMyMatchStatus(row: MyMatchStatusRow): MyMatch {
     paymentDueAt: null,
     paidAt: null,
     statusChangedAt: row.status_changed_at,
+    underfilledState: row.underfilled_state,
   };
 }
 
@@ -213,31 +216,6 @@ export async function getMatchCard(matchId: string): Promise<MatchCard | null> {
   return data ? toMatchCard(data) : null;
 }
 
-/** match_participants 조회 한 행입니다. player_profiles는 user_id로 이어 붙입니다. */
-type MatchPlayerRow = {
-  user_id: string;
-  player_profiles: { nickname: string } | null;
-};
-
-/** 경기에 확정된 참가자 (결과 입력 화면의 상대 이름, 복식 파트너 고르기) */
-export async function listMatchPlayers(
-  matchId: string,
-): Promise<MatchPlayer[]> {
-  if (!supabase) return mockMatchPlayers(matchId);
-
-  const { data, error } = await supabase
-    .from("match_participants")
-    .select("user_id, player_profiles(nickname)")
-    .eq("match_id", matchId)
-    .eq("status", "CONFIRMED")
-    .order("created_at");
-  if (error) throw error;
-  return (data as unknown as MatchPlayerRow[]).map((row) => ({
-    userId: row.user_id,
-    nickname: row.player_profiles?.nickname ?? "알 수 없음",
-  }));
-}
-
 /**
  * 매치 현황·참여 대기: 내 참가 기록. 시작 시각 순입니다.
  * 수락 대기·확정은 모두, 끝난 신청(거절됨·취소함·만료)은 7일 동안만 옵니다.
@@ -297,12 +275,12 @@ export async function cancelMatchApplication(matchId: string): Promise<void> {
 /**
  * 매치 현황·참여 대기: 내 참가 기록과 매치 카드. 시작 시각 순입니다.
  * 수락 대기·확정은 모두(취소된 매치 포함), 끝난 신청(거절·취소·만료)은 7일 동안만 옵니다.
- * 부를 때 DB가 답 없는 신청(24시간)을 만료로 정리합니다.
+ * 부를 때 DB가 답 없는 신청(24시간)을 만료로, 마감이 지난 인원 미달 매치를 다음 단계로 정리합니다.
  */
 export async function listMyMatchStatus(): Promise<MyMatch[]> {
   if (!supabase) return mockMine;
 
-  const { data, error } = await supabase.rpc("list_my_match_status");
+  const { data, error } = await supabase.rpc("list_my_match_progress");
   if (error) throw error;
   return (data as MyMatchStatusRow[]).map(toMyMatchStatus);
 }
@@ -313,7 +291,7 @@ export async function getMyMatchStatus(
 ): Promise<MyMatch | null> {
   if (!supabase) return mockMine.find((match) => match.id === matchId) ?? null;
 
-  const { data, error } = await supabase.rpc("list_my_match_status", {
+  const { data, error } = await supabase.rpc("list_my_match_progress", {
     p_match_id: matchId,
   });
   if (error) throw error;

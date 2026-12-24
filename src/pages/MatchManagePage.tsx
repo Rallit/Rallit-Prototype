@@ -20,7 +20,7 @@ import { CancelReasonBox } from "@/components/match-manage/CancelReasonBox";
 import { CourtInfoHeader } from "@/components/match-manage/CourtInfoHeader";
 import { ParticipantList } from "@/components/match-manage/ParticipantList";
 import { UnderfilledDecisionCard } from "@/components/match-manage/UnderfilledDecisionCard";
-import { AlertBadge } from "@/components/match-status/AlertBadge";
+import { AlertBadge } from "@/components/common/AlertBadge";
 import { Badge } from "@/design-system/Badge";
 import { DropdownMenu } from "@/design-system/DropdownMenu";
 import { GoalProgress } from "@/design-system/GoalProgress";
@@ -64,13 +64,14 @@ function StateBadge({ match }: { match: MyMatch }) {
     return <Badge variant="brand">모집중</Badge>;
   }
   if (match.matchState === "CONFIRMED") {
-    return <Badge variant="blue">매치 확정</Badge>;
+    return <Badge variant="blue-inverse">매치 확정</Badge>;
   }
   return <Badge variant="neutral">{matchStateLabels[match.matchState]}</Badge>;
 }
 
 // 내가 연 매치(MCH-02): 모집 현황, 새 신청 수락·거절(거절은 스낵바에서 되돌리기), 참가자,
 // 인원 미달 후속 조치(MCH-02-06), 매치 취소(MCH-02-07)와 취소된 매치(MCH-02-08).
+// 정원이 차면 자동으로 매치 확정(MCH-02-09)이라 새 신청 묶음을 숨깁니다. 취소는 확정된 뒤에도 시작 전까지 됩니다.
 export default function MatchManagePage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -100,6 +101,7 @@ export default function MatchManagePage() {
   }
 
   const canceled = match?.matchState === "CANCELED";
+  const recruiting = match?.matchState === "RECRUITING";
   const underfilled = match ? isUnderfilled(match) : false;
   const canCancel = match !== null && canCancelMatch(match);
   const applicants = data?.applicants ?? [];
@@ -118,6 +120,9 @@ export default function MatchManagePage() {
       applicant.status === "PAYMENT_PENDING",
   );
 
+  // 매치가 확정되거나 취소되면 새 신청을 받지 않으므로 되돌리기도 숨깁니다.
+  const visibleSnackBar = match === null || recruiting ? snackBar : null;
+
   function showError(error: unknown) {
     setToast({ message: errorMessage(error), error: true });
   }
@@ -130,7 +135,6 @@ export default function MatchManagePage() {
 
   async function accept(applicant: MatchApplicant) {
     setBusyUserId(applicant.userId);
-    setSnackBar(null);
     try {
       await respondToApplication(matchId, applicant.userId, true);
       markHandled(applicant);
@@ -245,12 +249,12 @@ export default function MatchManagePage() {
               },
             ]}
             onClose={() => setMenuOpen(false)}
-            className="top-[62px] right-unit-24"
+            className="top-[56px] right-unit-24"
           />
         </>
       }
     >
-      <div className="flex flex-col gap-extra-large pt-inset-large pb-inset-extra-large">
+      <div className="flex flex-col gap-extra-large pt-inset-medium pb-inset-extra-large">
         {resource.status === "loading" && <StatusMessage kind="loading" />}
         {resource.status === "error" && (
           <StatusMessage
@@ -303,7 +307,7 @@ export default function MatchManagePage() {
               />
             )}
 
-            {!canceled && (
+            {recruiting && (
               <ApplicantCards
                 applicants={pending}
                 busyUserId={busyUserId}
@@ -326,12 +330,17 @@ export default function MatchManagePage() {
           onSubmit={(reason, detail) => void submitCancel(reason, detail)}
         />
       )}
+      {/* 거절 스낵바는 X를 누르거나 다른 신청을 거절할 때까지 남고, 토스트는 그 위에 띄웁니다. */}
       <SnackBar
-        snackBar={snackBar}
+        snackBar={visibleSnackBar}
         onClose={() => setSnackBar(null)}
         bottom="page"
       />
-      <PageToast toast={toast} onDismiss={() => setToast(null)} bottom="page" />
+      <PageToast
+        toast={toast}
+        onDismiss={() => setToast(null)}
+        bottom={visibleSnackBar ? "tab" : "page"}
+      />
     </PageLayout>
   );
 }

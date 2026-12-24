@@ -1,10 +1,9 @@
-import type { MatchCard, MatchPlayer } from "@/apis/matches.types";
+import type { MatchCard } from "@/apis/matches.types";
 import type {
   GameInput,
   GamePlayer,
   MatchGame,
   MatchGames,
-  ResultTask,
 } from "@/apis/matchResults.types";
 
 // Supabase가 없을 때 결과 화면이 한 번씩 그려질 정도의 최소 목 데이터입니다.
@@ -62,9 +61,10 @@ const resultMatches = [
     confirmed: false,
   },
   {
-    matchId: "mock-result-confirmed",
-    startsHours: -100,
-    endsHours: -98,
+    // 지난 매치 목록(mocks/my.ts)의 끝난 매치. 눌렀을 때 확정된 결과가 보이게 id와 시각을 맞춥니다.
+    matchId: "mock-recent-1",
+    startsHours: -78,
+    endsHours: -76,
     opponent: TAEYUN,
     confirmed: true,
   },
@@ -76,11 +76,8 @@ function findResultMatch(matchId: string) {
 
 /** 경기마다 기록된 게임. 처음 읽을 때 만듭니다. */
 const gameStore = new Map<string, MatchGame[]>();
-const forfeitStore = new Map<string, string[]>();
-/** 게임이나 기권·노쇼가 바뀔 때마다 오르는 값 */
+/** 게임이 바뀔 때마다 오르는 값 */
 const versionStore = new Map<string, number>();
-/** 결과 화면을 본 경기. 보기 전에는 결과 확인 할 일(CONFIRM)로 보여 줍니다. */
-const readMatches = new Set<string>();
 let nextGameId = 1;
 
 function bumpVersion(matchId: string) {
@@ -96,6 +93,7 @@ function storedGames(matchId: string, opponent: GamePlayer, endsAt: string) {
       id: `${matchId}-game-0`,
       winners: [ME],
       losers: [opponent],
+      forfeitIds: [],
       winnerScore: 6,
       loserScore: 4,
       updatedByNickname: opponent.nickname,
@@ -110,25 +108,6 @@ function mockError(code: string, message: string) {
   return { code, message };
 }
 
-/** 상대가 게임을 기록해 둔 경기라 결과 화면을 보기 전까지 결과 확인 할 일로 보여 줍니다. */
-export function mockResultTasks(): ResultTask[] {
-  const match = resultMatches[0];
-  if (readMatches.has(match.matchId)) return [];
-  return [
-    {
-      ...matchInfo,
-      task: "CONFIRM",
-      matchId: match.matchId,
-      resultId: null,
-      disputeId: null,
-      deadline: hoursFromNow(match.endsHours + 72),
-      startsAt: hoursFromNow(match.startsHours),
-      endsAt: hoursFromNow(match.endsHours),
-      opponentNicknames: [match.opponent.nickname],
-    },
-  ];
-}
-
 /** 결과 기록 화면의 경기와 게임 목록. 목 경기가 아니면 null입니다. */
 export function mockMatchGames(matchId: string): MatchGames | null {
   const match = findResultMatch(matchId);
@@ -136,7 +115,6 @@ export function mockMatchGames(matchId: string): MatchGames | null {
   const endsAt = hoursFromNow(match.endsHours);
   const games = storedGames(matchId, match.opponent, endsAt);
   const deadline = hoursFromNow(match.endsHours + 72);
-  readMatches.add(matchId);
   return {
     matchId,
     matchType: matchInfo.matchType,
@@ -149,10 +127,15 @@ export function mockMatchGames(matchId: string): MatchGames | null {
     confirmedAt: match.confirmed ? deadline : null,
     legacy: false,
     isParticipant: true,
-    forfeitIds: forfeitStore.get(matchId) ?? [],
+    forfeitIds: [],
     players: [ME, match.opponent],
     games: [...games],
-    myPoints: match.confirmed ? { outcome: "WIN", points: 4 } : null,
+    playerPoints: match.confirmed
+      ? [
+          { userId: ME.userId, outcome: "WIN", points: 4 },
+          { userId: match.opponent.userId, outcome: "LOSS", points: 1 },
+        ]
+      : [],
     version: versionStore.get(matchId) ?? 0,
   };
 }
@@ -197,6 +180,7 @@ function toGame(matchId: string, id: string, input: GameInput): MatchGame {
     id,
     winners: toPlayers(matchId, input.winnerIds),
     losers: toPlayers(matchId, input.loserIds),
+    forfeitIds: input.forfeitIds,
     winnerScore: input.winnerScore,
     loserScore: input.loserScore,
     updatedByNickname: ME.nickname,
@@ -246,16 +230,6 @@ export function mockDeleteGame(gameId: string, expectedUpdatedAt: string) {
   bumpVersion(matchId);
 }
 
-export function mockSetForfeits(
-  matchId: string,
-  expectedVersion: number,
-  forfeitIds: string[],
-) {
-  editableGames(matchId, expectedVersion);
-  forfeitStore.set(matchId, [...forfeitIds]);
-  bumpVersion(matchId);
-}
-
 /** 결과 화면의 경기 정보 카드 */
 export function mockResultMatchCards(): MatchCard[] {
   return resultMatches.map((match) => {
@@ -282,8 +256,4 @@ export function mockResultMatchCards(): MatchCard[] {
       ...cardExtras(startsAt),
     };
   });
-}
-
-export function mockMatchPlayers(matchId: string): MatchPlayer[] {
-  return players(matchId).map((player) => ({ ...player }));
 }

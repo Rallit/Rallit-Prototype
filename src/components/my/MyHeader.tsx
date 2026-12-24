@@ -8,12 +8,12 @@ type MyHeaderProps = {
   /** 왼쪽 버튼: 뒤로 가기(<) 또는 닫기(X) */
   leading: "back" | "close";
   onLeading: () => void;
-  /** 오른쪽 끝 버튼(신고 아이콘, 더보기 메뉴 등) */
+  /** 오른쪽 끝 버튼(신고, 휴지통) */
   trailing?: ReactNode;
 };
 
-// 디자인 시스템 Header(subpage)는 왼쪽이 뒤로 가기뿐이고 오른쪽에 아이콘만 둘 수 있어서,
-// 닫기(X)로 시작하는 프로필(MY-01-06)과 오른쪽 메뉴(⋮)가 있는 프로필 수정(MY-01-03)에서 씁니다.
+// 디자인 시스템 Header(subpage)는 왼쪽이 뒤로 가기뿐이고 오른쪽 아이콘 색을 바꿀 수 없어서,
+// 닫기(X)로 시작하는 공개 프로필(MY-01-08)과 휴지통이 있는 계좌 수정(MY-01-07)에서 씁니다.
 // 모양(높이 56, 좌우 16, 제목 Headline/Bold)은 Header(subpage)와 같습니다.
 export function MyHeader({
   title,

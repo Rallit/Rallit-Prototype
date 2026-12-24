@@ -5,6 +5,8 @@ type GameResultCardProps = {
   /** 1부터 셉니다. */
   number: number;
   game: MatchGame;
+  /** 마지막으로 고친 사람을 보여 줄지. 결과가 확정되면 숨깁니다(MCH-05-05). */
+  showEditor: boolean;
   /** 있으면 카드를 눌러 게임을 고칩니다. */
   onSelect?: () => void;
 };
@@ -32,9 +34,11 @@ function SideRow({ label, players, score }: SideRowProps) {
 }
 
 // MCH-05-03 게임 목록의 카드 한 장: "1게임", 마지막으로 고친 사람, 이긴 쪽과 진 쪽
+// 기권은 카드에 표시하지 않습니다(Figma 설명 4572:41064).
 export function GameResultCard({
   number,
   game,
+  showEditor,
   onSelect,
 }: GameResultCardProps) {
   const content = (
@@ -43,7 +47,7 @@ export function GameResultCard({
         <span className="typography-caption-r-medium text-fg-neutral-tertiary">
           {number}게임
         </span>
-        {game.updatedByNickname && (
+        {showEditor && game.updatedByNickname && (
           <span className="typography-caption-r-regular min-w-0 truncate text-fg-neutral-subtle">
             마지막 수정: {game.updatedByNickname}
           </span>

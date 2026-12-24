@@ -1,6 +1,4 @@
-import type { GameOutcome } from "@/apis/matchResults.types";
-
-// 결과 기록 화면의 날짜, 시간, 남은 시간, 결과 문구입니다. 시각은 모두 서울 기준입니다.
+// 결과 기록 화면의 날짜, 시간, 남은 시간, 포인트 문구입니다. 시각은 모두 서울 기준입니다.
 
 const seoulFormatter = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
@@ -48,33 +46,11 @@ export function confirmCountdown(deadline: string, now: number) {
   return `${hours}시간 ${minutes}분 후 확정돼요`;
 }
 
-export const outcomeLabels: Record<GameOutcome, string> = {
-  WIN: "승리",
-  DRAW: "무승부",
-  LOSS: "패배",
-  PARTICIPATION: "참가",
-  RETIRE_WIN: "기권승",
-  RETIRE_LOSS: "기권",
-  NO_SHOW: "노쇼",
-};
-
 /** "+4P", "-3P" */
 export function formatPoints(points: number) {
   return points > 0 ? `+${points}P` : `${points}P`;
 }
 
-/** "승리로", "기권으로": 받침이 있으면(ㄹ 받침 제외) "으로"를 붙입니다. */
-function withEuro(word: string) {
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  const final = code >= 0 && code <= 11171 ? code % 28 : 0;
-  return final === 0 || final === 8 ? `${word}로` : `${word}으로`;
-}
-
-/** "승리로 랭킹 포인트 4P를 받았어요" (확정 뒤 내 결과) */
-export function myPointsCopy(outcome: GameOutcome, points: number) {
-  const reason = withEuro(outcomeLabels[outcome]);
-  if (points < 0) {
-    return `${reason} 랭킹 포인트 ${Math.abs(points)}P가 빠졌어요`;
-  }
-  return `${reason} 랭킹 포인트 ${points}P를 받았어요`;
-}
+/** 확정된 결과의 '문의하기'. 문의 창구가 정해지지 않아 매치 현황의 고객센터 문의와 같은 안내를 띄웁니다. */
+export const RESULT_CONTACT_MESSAGE =
+  "고객센터 문의는 베타 안내 채널로 보내주세요";

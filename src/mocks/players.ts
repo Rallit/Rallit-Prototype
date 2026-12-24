@@ -77,6 +77,21 @@ export const mockPlayerProfiles: PlayerProfile[] = [
     ageGroup: "TWENTIES",
     sameGenderOnly: false,
   },
+  {
+    userId: "mock-player-5",
+    nickname: "하린",
+    ntrp: "3.5",
+    tennisStartedOn: "2021-04",
+    onboardingCompleted: true,
+    activityDistricts: ["성동구"],
+    preferredTimeSlots: ["WEEKDAY_MORNING", "WEEKEND_AFTERNOON"],
+    preferredFormats: ["SINGLES", "DOUBLES"],
+    acceptsProposals: true,
+    profileCompleted: true,
+    gender: "FEMALE",
+    ageGroup: "TWENTIES",
+    sameGenderOnly: false,
+  },
 ];
 
 export const mockProposalPlayers: ProposalPlayer[] = mockPlayerProfiles

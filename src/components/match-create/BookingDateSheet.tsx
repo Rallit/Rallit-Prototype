@@ -24,7 +24,13 @@ export function BookingDateSheet({
   onDismiss,
 }: BookingDateSheetProps) {
   return (
-    <BottomSheet id={id} title="예약 일자" open={open} onDismiss={onDismiss}>
+    <BottomSheet
+      id={id}
+      title="예약 일자"
+      open={open}
+      onDismiss={onDismiss}
+      backdrop="overlay"
+    >
       {(dismiss) =>
         open && (
           <DateSheetContent
@@ -57,15 +63,17 @@ function DateSheetContent({
   return (
     <>
       <Calendar value={selected} onChange={setSelected} min={min} max={max} />
-      <BottomCTA
-        primaryAction={{
-          children: "확인",
-          disabled: selected === null,
-          onClick: () => {
-            if (selected !== null) onConfirm(selected);
-          },
-        }}
-      />
+      <div className="pt-inset-large">
+        <BottomCTA
+          primaryAction={{
+            children: "확인",
+            disabled: selected === null,
+            onClick: () => {
+              if (selected !== null) onConfirm(selected);
+            },
+          }}
+        />
+      </div>
     </>
   );
 }

@@ -57,7 +57,6 @@ export function mockProposals(): MatchProposal[] {
     ntrpMax: 3,
     capacity: 2,
     activeCount: 1,
-    recruitClosesAt: null,
     counterpartTennisStartedOn: "2022-05",
     counterpartGender: "MALE",
     counterpartAgeGroup: "TWENTIES",
@@ -99,7 +98,6 @@ export function mockProposals(): MatchProposal[] {
       senderId: "mock-player-3",
       capacity: 4,
       activeCount: 2,
-      recruitClosesAt: hoursFromNow(40),
       participants: [
         host("mock-player-3", "서아", null),
         { ...host("mock-player-2", "지우", 9), isHost: false },

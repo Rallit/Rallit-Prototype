@@ -1,51 +1,29 @@
 import { Link } from "react-router";
-import forwardIcon from "../../../assets/icons/forward-large.svg";
-import { Divider } from "@/design-system/Divider";
+import trophyImage from "../../../assets/images/result-trophy.svg";
 
 type ResultBannerProps = {
-  /** "11월 27일(토) 14:00-16:00" */
-  dateLabel: string;
-  courtName: string;
-  /** 호스트 닉네임. 아직 모르면 null */
-  hostNickname: string | null;
+  /** 종료 매치 목록 */
   to: string;
 };
 
-// 홈 위쪽의 결과 입력 배너(Figma 'finished' 3154:18732)입니다. 결과를 입력할 지난 경기가 있을 때만 보입니다.
-export function ResultBanner({
-  dateLabel,
-  courtName,
-  hostNickname,
-  to,
-}: ResultBannerProps) {
+// 홈 위쪽의 결과 입력 배너(Figma 4634:40916)입니다. 결과를 기록할 수 있는 끝난 경기가 있을 때만 보입니다.
+// 라임 그라데이션의 끝 색(lime/50)은 의미 토큰이 없어 원본 색 변수를 씁니다.
+export function ResultBanner({ to }: ResultBannerProps) {
   return (
     <Link
       to={to}
-      className="box-border flex w-full flex-col gap-micro rounded-lg bg-neutral-default p-inset-medium text-left no-underline"
+      className="relative box-border flex w-full flex-col gap-micro overflow-hidden rounded-lg bg-linear-to-b from-primary-default to-(--lime-50) px-inset-large py-inset-large-plus no-underline"
     >
-      <span className="typography-caption-r-regular text-fg-brand-strong">
-        경기를 마치셨나요?
+      <img
+        src={trophyImage}
+        alt=""
+        className="absolute top-1.5 right-2.5 block"
+      />
+      <span className="typography-headline-bold relative text-fg-neutral-strong">
+        매치를 마치셨나요?
       </span>
-      <span className="flex w-full items-center gap-small">
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="typography-body-medium truncate text-fg-neutral-default">
-            {dateLabel}
-          </span>
-          <span className="flex min-w-0 items-center gap-micro">
-            <span className="typography-label-r-regular truncate text-fg-neutral-secondary">
-              {courtName}
-            </span>
-            {hostNickname && (
-              <>
-                <Divider orientation="vertical" length={16} className="h-3!" />
-                <span className="typography-label-r-regular truncate text-fg-neutral-secondary">
-                  {hostNickname} 호스트
-                </span>
-              </>
-            )}
-          </span>
-        </span>
-        <img src={forwardIcon} alt="" className="block shrink-0" />
+      <span className="typography-label-r-regular relative text-fg-neutral-secondary">
+        결과를 입력하고 포인트를 확인하세요
       </span>
     </Link>
   );

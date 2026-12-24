@@ -70,7 +70,7 @@ export default function MatchOpenedPage() {
           </p>
         </div>
 
-        <div className="mt-[44px] w-full">
+        <div className="mt-large w-full">
           {match.status === "loading" && <StatusMessage kind="loading" />}
           {match.status === "error" && (
             <StatusMessage

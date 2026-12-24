@@ -8,11 +8,8 @@ import { Badge } from "@/design-system/Badge";
 import { FilterChip } from "@/design-system/FilterChip";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
-import {
-  historyBadgeLabel,
-  matchCardDetails,
-  matchCardPrice,
-} from "@/features/my/format";
+import { matchConditionDetails } from "@/features/home/labels";
+import { historyBadgeLabel, matchCardPrice } from "@/features/my/format";
 import {
   filterHistory,
   historyFilterOptions,
@@ -36,7 +33,7 @@ function badgeVariant(match: MatchHistoryItem) {
   return match.historyState === "CANCELED" ? "neutral" : "brand";
 }
 
-// MY-02-01 지난 매치(3285:35587).
+// MY-01-05 지난 매치(3285:35587).
 // 내가 참여했거나 연 매치를 최근 것부터 보여 줍니다. 필터는 주소의 ?filter=로 남겨 뒤로 가기에도 유지됩니다.
 export default function PastMatchesPage() {
   const navigate = useNavigate();
@@ -62,7 +59,7 @@ export default function PastMatchesPage() {
     <PageLayout
       background="weak"
       header={
-        <div className="bg-neutral-default">
+        <div>
           <Header
             variant="subpage"
             title="지난 매치"
@@ -75,7 +72,7 @@ export default function PastMatchesPage() {
           <div
             role="group"
             aria-label="매치 거르기"
-            className="flex gap-small overflow-x-auto px-inset-large pb-inset-medium"
+            className="flex gap-small overflow-x-auto px-inset-large py-inset-medium"
           >
             {historyFilterOptions.map((option) => (
               <FilterChip
@@ -89,7 +86,7 @@ export default function PastMatchesPage() {
         </div>
       }
     >
-      <div className="flex flex-col gap-small pt-large pb-extra-large">
+      <div className="flex flex-col gap-small pt-medium pb-extra-large">
         {resource.status === "loading" && <StatusMessage kind="loading" />}
         {resource.status === "error" && (
           <StatusMessage
@@ -111,7 +108,7 @@ export default function PastMatchesPage() {
                   key={match.id}
                   dateLabel={formatMatchDateTime(match.startsAt)}
                   courtName={match.courtName}
-                  details={matchCardDetails(match)}
+                  details={matchConditionDetails(match)}
                   priceLabel={matchCardPrice(match)}
                   badges={
                     <Badge variant={badgeVariant(match)}>

@@ -8,8 +8,9 @@ import { matchFormatLabels } from "@/features/player/format";
 import {
   amPmDateTime,
   feePerPersonLabel,
-  proposalClosesAt,
+  proposalStatusBadges,
   remainingTime,
+  shownStatus,
 } from "@/features/social/format";
 
 type ReceivedProposalCardProps = {
@@ -24,14 +25,20 @@ type ReceivedProposalCardProps = {
 const VISIBLE_AVATARS = 2;
 
 // 받은 제안 목록(PLY-01-03)의 카드 한 장입니다. 누르면 받은 제안 상세(PLY-03-01)로 갑니다.
-// 남은 시간은 1시간 미만이면 빨강, 그 이상이면 파랑입니다.
+// 남은 시간은 1시간 이하면 빨강, 그보다 많으면 파랑입니다.
+// 끝난 제안은 남은 시간 대신 상태를 적고 회색으로 보여 줍니다.
 export function ReceivedProposalCard({
   proposal,
   to,
   linkState,
   now,
 }: ReceivedProposalCardProps) {
-  const remaining = remainingTime(proposalClosesAt(proposal), now);
+  const status = shownStatus(proposal, now);
+  const ended = status !== "PENDING";
+  const remaining = remainingTime(proposal.respondBy, now);
+  const metaColor = ended
+    ? "text-fg-neutral-subtle"
+    : "text-fg-neutral-tertiary";
   const avatars = proposal.participants.slice(0, VISIBLE_AVATARS);
   const hidden = proposal.participants.length - avatars.length;
   const details = [
@@ -43,34 +50,40 @@ export function ReceivedProposalCard({
     <Link
       to={to}
       state={linkState}
-      className="box-border flex flex-col gap-large rounded-lg bg-neutral-default p-inset-large no-underline"
+      className={`box-border flex flex-col gap-large rounded-lg p-inset-large no-underline ${ended ? "bg-neutral-default/50" : "bg-neutral-default"}`}
     >
-      <div className="flex items-center justify-between gap-small">
+      <div className="flex items-start justify-between gap-small">
         <div className="flex min-w-0 items-center gap-medium">
           <Profile size="S" />
           <div className="flex min-w-0 flex-col">
-            <strong className="typography-label-r-bold truncate text-fg-neutral-secondary">
+            <strong
+              className={`typography-label-r-bold truncate ${ended ? "text-fg-neutral-subtle" : "text-fg-neutral-secondary"}`}
+            >
               {proposal.counterpartNickname}
             </strong>
-            <span className="typography-caption-r-medium truncate text-fg-neutral-tertiary">
+            <span
+              className={`typography-caption-r-medium truncate ${metaColor}`}
+            >
               {amPmDateTime(proposal.startsAt)}
             </span>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-small">
           <span
-            className={`typography-label-r-regular ${remaining.urgent ? "text-fg-accent-assistive" : "text-fg-accent-default"}`}
+            className={`typography-label-r-regular ${ended ? metaColor : remaining.urgent ? "text-fg-accent-assistive" : "text-fg-accent-default"}`}
           >
-            {remaining.label}
+            {ended ? proposalStatusBadges[status].label : remaining.label}
           </span>
           {proposal.matchType === "RANKING" && (
-            <Badge variant="blue">랭킹</Badge>
+            <Badge variant={ended ? "neutral" : "blue"}>랭킹</Badge>
           )}
         </div>
       </div>
 
       {proposal.message && (
-        <p className="typography-label-r-regular m-0 break-keep text-fg-neutral-default">
+        <p
+          className={`typography-label-r-regular m-0 break-keep ${ended ? "text-fg-neutral-subtle" : "text-fg-neutral-default"}`}
+        >
           {proposal.message}
         </p>
       )}
@@ -78,15 +91,21 @@ export function ReceivedProposalCard({
       <div className="flex items-center gap-small">
         <div className="flex min-w-0 items-center gap-small">
           <span className="flex min-w-0 items-center gap-micro">
-            <img src={locationIcon} alt="" className="block size-4 shrink-0" />
-            <span className="typography-label-r-regular truncate text-fg-neutral-tertiary">
+            <img
+              src={locationIcon}
+              alt=""
+              className={`block size-4 shrink-0 ${ended ? "opacity-50" : ""}`}
+            />
+            <span
+              className={`typography-label-r-regular truncate ${metaColor}`}
+            >
               {proposal.courtName}
             </span>
           </span>
           {details.map((detail) => (
             <span key={detail} className="flex shrink-0 items-center gap-small">
               <Divider orientation="vertical" length={16} className="h-3!" />
-              <span className="typography-label-r-regular text-fg-neutral-tertiary">
+              <span className={`typography-label-r-regular ${metaColor}`}>
                 {detail}
               </span>
             </span>
@@ -108,7 +127,7 @@ export function ReceivedProposalCard({
           {hidden > 0 && (
             <span
               aria-hidden="true"
-              className="typography-label-r-regular text-fg-neutral-tertiary"
+              className={`typography-label-r-regular ${metaColor}`}
             >
               +{hidden}
             </span>

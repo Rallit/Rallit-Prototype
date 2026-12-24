@@ -36,7 +36,6 @@ import {
   compactDateTime,
   courtAddressLabel,
   genderAgeLabel,
-  proposalClosesAt,
   proposalRequirements,
   recruitBadgeLabel,
 } from "@/features/social/format";
@@ -67,7 +66,7 @@ const ACCEPT_NOTICE =
 function responseState(proposal: MatchProposal) {
   const expired =
     proposal.status === "EXPIRED" ||
-    (proposal.status === "PENDING" && isPast(proposalClosesAt(proposal)));
+    (proposal.status === "PENDING" && isPast(proposal.respondBy));
   if (expired) {
     return {
       canAccept: false,
@@ -163,8 +162,7 @@ export default function ReceivedProposalPage() {
   }
 
   const proposal = resource.status === "ready" ? resource.data : null;
-  const closesAt =
-    proposal?.status === "PENDING" ? proposalClosesAt(proposal) : null;
+  const closesAt = proposal?.status === "PENDING" ? proposal.respondBy : null;
   const [, setDeadlineTick] = useState(0);
 
   // 열어 둔 사이에 응답 기한이 지나면 다시 그려서 [수락하기]·[거절하기]를 끕니다.
@@ -258,7 +256,7 @@ export default function ReceivedProposalPage() {
             </p>
             <p className="typography-label-r-medium m-0 flex items-center gap-small rounded-sm bg-neutral-weak p-inset-small text-fg-neutral-secondary">
               <img src={clockIcon} alt="" className="block shrink-0" />
-              {compactDateTime(proposalClosesAt(proposal))} 모집 마감
+              {compactDateTime(proposal.respondBy)} 모집 마감
             </p>
           </div>
         </section>

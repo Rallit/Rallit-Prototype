@@ -4,21 +4,17 @@ import accountIcon from "../../assets/icons/account.svg";
 import chatIcon from "../../assets/icons/chat.svg";
 import infoIcon from "../../assets/icons/info-large.svg";
 import notificationIcon from "../../assets/icons/notification.svg";
-import tennisIcon from "../../assets/icons/tennis-active.svg";
-import { getMyAccount, setAcceptsProposals } from "@/apis/my";
-import { getPlayerProfile } from "@/apis/players";
-import { PageToast, type PageToastState } from "@/components/common/PageToast";
+import { getMyAccount } from "@/apis/my";
+import { clearMyRefundAccount } from "@/apis/refunds";
 import { StatusMessage } from "@/components/common/StatusMessage";
 import { GuideItem, GuideSheet } from "@/components/my/GuideSheet";
 import { SettingRow } from "@/components/my/SettingRow";
-import { ToggleSwitch } from "@/components/my/ToggleSwitch";
 import { Dialog } from "@/design-system/Dialog";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
 import { TextButton } from "@/design-system/TextButton";
 import { LANDING_PATH } from "@/features/auth/paths";
 import { formatDotDate, socialProviderLabels } from "@/features/my/format";
-import { errorMessage } from "@/features/player/format";
 import { MY_PATH } from "@/features/player/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
@@ -26,54 +22,21 @@ import { useAuthContext } from "@/hooks/useAuthContext";
 type SheetName = "account" | "notification" | "contact" | "guide";
 
 // MY-01-04 설정(3285:36089).
-// Figma의 네 줄(내 계정, 알림 설정, 문의하기, 이용안내)과 로그아웃에 '경기 제안 받기' 스위치를 더했습니다(회의 결정 4).
+// 매치 제안 받기는 프로필 수정(MY-01-03)에서 바꿉니다.
 // 하위 화면 Figma가 없어 각 줄은 시트로 엽니다. 회원 탈퇴는 실제로 지우지 않고 안내만 합니다.
 export default function SettingsPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { authState, logout, isLoggingOut } = useAuthContext();
-  const userId =
-    authState.status === "authenticated" ? authState.user.id : null;
-  const [player, reloadPlayer] = useAsyncResource(userId, () =>
-    getPlayerProfile(userId ?? ""),
-  );
+  const { logout, isLoggingOut } = useAuthContext();
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [account, reloadAccount] = useAsyncResource(
     sheet === "account" ? "account" : null,
     getMyAccount,
   );
   const [withdrawOpen, setWithdrawOpen] = useState(false);
-  const [toast, setToast] = useState<PageToastState>(null);
-  const [pendingAccepts, setPendingAccepts] = useState<boolean | null>(null);
-  const [savedAccepts, setSavedAccepts] = useState<boolean | null>(null);
-
-  const accepts =
-    pendingAccepts ??
-    savedAccepts ??
-    (player.status === "ready"
-      ? (player.data?.acceptsProposals ?? false)
-      : false);
-
-  async function changeAccepts(next: boolean) {
-    if (!userId || pendingAccepts !== null) return;
-    setPendingAccepts(next);
-    try {
-      const saved = await setAcceptsProposals(next, userId);
-      setSavedAccepts(saved);
-      setToast({
-        message: saved ? "경기 제안을 받아요" : "경기 제안을 받지 않아요",
-      });
-    } catch (error) {
-      setToast({
-        message: `바꾸지 못했어요. ${errorMessage(error)}`,
-        error: true,
-      });
-    } finally {
-      setPendingAccepts(null);
-    }
-  }
 
   async function handleLogout() {
+    clearMyRefundAccount();
     await logout();
     void navigate(LANDING_PATH, { replace: true });
   }
@@ -104,26 +67,6 @@ export default function SettingsPage() {
           label="알림 설정"
           showForward
           onClick={() => setSheet("notification")}
-        />
-        <SettingRow
-          icon={tennisIcon}
-          label="경기 제안 받기"
-          labelId="accepts-proposals-label"
-          description="켜 두면 다른 플레이어가 나에게 매치를 제안할 수 있어요"
-          descriptionId="accepts-proposals-description"
-          trailing={
-            player.status === "error" ? (
-              <TextButton label="다시 시도" onClick={reloadPlayer} />
-            ) : (
-              <ToggleSwitch
-                checked={accepts}
-                disabled={player.status !== "ready" || pendingAccepts !== null}
-                labelledBy="accepts-proposals-label"
-                describedBy="accepts-proposals-description"
-                onChange={(next) => void changeAccepts(next)}
-              />
-            )
-          }
         />
         <SettingRow
           icon={chatIcon}
@@ -247,7 +190,6 @@ export default function SettingsPage() {
         onConfirm={() => setWithdrawOpen(false)}
         onCancel={() => setWithdrawOpen(false)}
       />
-      <PageToast toast={toast} onDismiss={() => setToast(null)} bottom="page" />
     </PageLayout>
   );
 }

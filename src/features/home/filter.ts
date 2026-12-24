@@ -1,11 +1,12 @@
-import type { HomeFilter, HomeSort } from "@/apis/home.types";
+import type { HomeCondition, HomeFilter, HomeSort } from "@/apis/home.types";
 import type { MatchCard } from "@/apis/matches.types";
 import type { Ntrp } from "@/apis/onboarding.types";
 import type { PlayerProfile } from "@/apis/players.types";
 import { seoulDateKey } from "@/features/player/format";
-import { matchTimeSlot, seoulHours } from "./time";
+import { seoulHours } from "./time";
 
-// 홈(매치 찾기) 목록의 필터와 정렬입니다. 필터를 바꾸면 다시 불러오지 않고 바로 거릅니다.
+// 홈(매치 찾기) 목록의 필터와 정렬입니다.
+// 거르기와 정렬은 DB 함수 list_home_matches가 하고, 아래 visibleHomeMatches는 Supabase가 없을 때 같은 기준으로 목 데이터를 거릅니다.
 
 /** 처음 홈을 열 때: 추천순, 거르는 조건 없음 */
 export const DEFAULT_HOME_FILTER: HomeFilter = {
@@ -33,7 +34,7 @@ export function withoutPastDates(
 
 export const homeSortOptions: { value: HomeSort; label: string }[] = [
   { value: "RECOMMENDED", label: "추천순" },
-  { value: "EARLIEST", label: "가장 빠른 매치순" },
+  { value: "EARLIEST", label: "가장 빠른 순" },
 ];
 
 /** 시간 휠: 시작 6~23시, 종료 7~24시(정각만) */
@@ -43,6 +44,10 @@ export const LAST_END_HOUR = 24;
 
 /** 일시 시트 달력은 오늘부터 60일까지 고를 수 있습니다. */
 export const CALENDAR_DAYS = 60;
+/** 날짜는 한 번에 14개까지 고릅니다. */
+export const MAX_FILTER_DATES = 14;
+/** 일시 시트에 저장하는 시간대는 4개까지입니다. */
+export const MAX_SAVED_TIME_RANGES = 4;
 
 /** 희망 플레이어 실력 슬라이더: 1.0 ~ 4.0+ */
 export const NTRP_SLIDER = { min: 1, max: 4, step: 0.5 } as const;
@@ -50,11 +55,7 @@ export const NTRP_SLIDER = { min: 1, max: 4, step: 0.5 } as const;
 /** 홈 필터와 추천순 계산에 쓰는 내 프로필 값 */
 export type HomeViewer = Pick<
   PlayerProfile,
-  | "gender"
-  | "ntrp"
-  | "activityDistricts"
-  | "preferredTimeSlots"
-  | "preferredFormats"
+  "gender" | "ntrp" | "activityDistricts"
 >;
 
 /** "4.0+" -> 4 */
@@ -67,9 +68,12 @@ export function formatSliderNtrp(value: number) {
   return value >= NTRP_SLIDER.max ? "4.0+" : value.toFixed(1);
 }
 
-/** 필터의 NTRP 범위를 슬라이더 값으로. 끝을 정하지 않았으면 슬라이더 양 끝 */
-export function ntrpSliderValue(filter: HomeFilter): [number, number] {
-  return [filter.ntrpMin ?? NTRP_SLIDER.min, filter.ntrpMax ?? NTRP_SLIDER.max];
+/** 조건의 NTRP 범위를 슬라이더 값으로. 끝을 정하지 않았으면 슬라이더 양 끝 */
+export function ntrpSliderValue({
+  ntrpMin,
+  ntrpMax,
+}: Pick<HomeCondition, "ntrpMin" | "ntrpMax">): [number, number] {
+  return [ntrpMin ?? NTRP_SLIDER.min, ntrpMax ?? NTRP_SLIDER.max];
 }
 
 /** 슬라이더 값을 필터 값으로. 양 끝은 "정하지 않음(null)"으로 저장합니다. */
@@ -91,9 +95,9 @@ export function dateFilterCount(filter: HomeFilter) {
 }
 
 /** 조건 칩: 고른 매치 유형 수 + 동성만 + 실력 범위 */
-export function conditionFilterCount(filter: HomeFilter) {
-  const ntrp = filter.ntrpMin !== null || filter.ntrpMax !== null ? 1 : 0;
-  return filter.formats.length + (filter.sameGenderOnly ? 1 : 0) + ntrp;
+export function conditionFilterCount(condition: HomeCondition) {
+  const ntrp = condition.ntrpMin !== null || condition.ntrpMax !== null ? 1 : 0;
+  return condition.formats.length + (condition.sameGenderOnly ? 1 : 0) + ntrp;
 }
 
 function inNtrpRange(match: MatchCard, filter: HomeFilter) {
@@ -138,45 +142,37 @@ export function filterHomeMatches(
   );
 }
 
-/**
- * 추천순 점수: 내 프로필의 활동 지역 +3, 선호 시간대 +2, 선호 경기 방식 +2, 내 NTRP가 범위 안 +2.
- * 점수가 같으면 빠른 매치가 먼저입니다.
- */
-export function recommendScore(match: MatchCard, viewer: HomeViewer | null) {
-  if (!viewer) return 0;
-  const myNtrp = ntrpValue(viewer.ntrp);
-  let score = 0;
-  if (viewer.activityDistricts.includes(match.courtDistrict)) score += 3;
-  if (viewer.preferredTimeSlots.includes(matchTimeSlot(match.startsAt))) {
-    score += 2;
-  }
-  if (viewer.preferredFormats.includes(match.format)) score += 2;
-  if (
+/** 추천순에서 앞세우는 매치인지: 코트가 내 활동 지역, 모집 NTRP 범위에 내 NTRP. 앞세우면 0, 아니면 1 */
+function recommendRanks(match: MatchCard, viewer: HomeViewer | null) {
+  const myNtrp = ntrpValue(viewer?.ntrp ?? null);
+  const inArea = viewer?.activityDistricts.includes(match.courtDistrict);
+  const inNtrp =
     myNtrp !== null &&
+    // NTRP를 정하지 않은 매치는 앞세우지 않습니다.
+    (match.ntrpMin !== null || match.ntrpMax !== null) &&
     myNtrp >= (match.ntrpMin ?? NTRP_SLIDER.min) &&
-    myNtrp <= (match.ntrpMax ?? NTRP_SLIDER.max)
-  ) {
-    score += 2;
-  }
-  return score;
+    myNtrp <= (match.ntrpMax ?? NTRP_SLIDER.max);
+  return [inArea ? 0 : 1, inNtrp ? 0 : 1];
 }
 
+/** 추천순: 활동 지역 → NTRP → 시작이 빠른 순 → 매치 id. 가장 빠른 순: 시작이 빠른 순 → 매치 id */
 export function sortHomeMatches(
   matches: MatchCard[],
   sort: HomeSort,
   viewer: HomeViewer | null,
 ) {
-  const byStart = (a: MatchCard, b: MatchCard) =>
-    a.startsAt.localeCompare(b.startsAt);
-  if (sort === "EARLIEST") return [...matches].sort(byStart);
-
-  const scores = new Map(
-    matches.map((match) => [match.id, recommendScore(match, viewer)]),
-  );
-  return [...matches].sort(
+  const sorted = matches.map((match) => ({
+    match,
+    ranks: sort === "EARLIEST" ? [0, 0] : recommendRanks(match, viewer),
+  }));
+  sorted.sort(
     (a, b) =>
-      (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0) || byStart(a, b),
+      a.ranks[0] - b.ranks[0] ||
+      a.ranks[1] - b.ranks[1] ||
+      a.match.startsAt.localeCompare(b.match.startsAt) ||
+      a.match.id.localeCompare(b.match.id),
   );
+  return sorted.map(({ match }) => match);
 }
 
 export function visibleHomeMatches(

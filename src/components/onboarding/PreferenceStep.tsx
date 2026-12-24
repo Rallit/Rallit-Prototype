@@ -19,7 +19,7 @@ type PreferenceStepProps = {
   onChange: (value: PreferenceDraft) => void;
 };
 
-// 온보딩 3단계 선호하는 매칭(Figma ONB-04-02~06)입니다.
+// 온보딩 3단계 선호하는 매칭(Figma ONB-04-01~06)입니다.
 export function PreferenceStep({ value, onChange }: PreferenceStepProps) {
   const districtLabelId = useId();
   const sheetId = useId();
@@ -32,14 +32,13 @@ export function PreferenceStep({ value, onChange }: PreferenceStepProps) {
         <legend className="typography-label-r-medium p-0 text-fg-neutral-secondary">
           선호 매치 유형
         </legend>
-        <div className="mt-medium flex flex-wrap gap-small">
+        <div className="mt-small flex flex-wrap gap-small">
           {matchFormatOptions.map((option) => (
             <SelectionChip
               key={option.value}
               label={option.label}
               selected={value.formats.includes(option.value)}
               disabled={isFormatDisabled(value, option.value)}
-              className="h-[38px]!"
               onClick={() =>
                 onChange({
                   ...value,
@@ -69,7 +68,7 @@ export function PreferenceStep({ value, onChange }: PreferenceStepProps) {
         </label>
       </fieldset>
 
-      <div className="grid gap-medium">
+      <div className="grid gap-small">
         <p
           id={districtLabelId}
           className="typography-label-r-medium m-0 text-fg-neutral-secondary"
@@ -108,7 +107,7 @@ export function PreferenceStep({ value, onChange }: PreferenceStepProps) {
         <legend className="typography-label-r-medium p-0 text-fg-neutral-secondary">
           선호 요일 및 시간대
         </legend>
-        <div className="mt-medium flex flex-wrap gap-small">
+        <div className="mt-small flex flex-wrap gap-small">
           {timeSlotOptions.map((option) => (
             <SelectionChip
               key={option.value}

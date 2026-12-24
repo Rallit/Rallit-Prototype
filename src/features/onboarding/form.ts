@@ -82,7 +82,7 @@ export function buildOnboardingRequest(
   };
 }
 
-/** 온보딩을 마치면 '경기 제안 받기'를 켭니다. 끄는 곳은 마이페이지(MY-01-04)입니다. */
+/** 온보딩을 마치면 '경기 제안 받기'를 켭니다. 끄는 곳은 마이페이지(MY-01-03)입니다. */
 export function buildPreferencesInput(
   draft: PreferenceDraft,
 ): PlayerPreferencesInput | null {

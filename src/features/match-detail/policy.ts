@@ -16,7 +16,21 @@ export const PRICE_NOTE = "호스트 수락 후 참가 확정";
 
 export const APPLIED_TOAST = "호스트가 수락하면 알려드릴게요";
 
-export const INELIGIBLE_TOAST = "이 매치는 신청할 수 없어요.";
+/** 버튼이 막힌 이유. 모집 마감은 버튼 글자로 알려 주므로 없습니다. */
+export function blockedMessage(state: ApplyState): string | null {
+  switch (state.kind) {
+    // Figma HOME-02-06 문구
+    case "GENDER":
+    case "PRIVATE":
+      return "이 매치는 신청할 수 없어요.";
+    case "FULL":
+      return "신청할 수 있는 자리가 없어요.";
+    case "REJECTED":
+      return "거절된 매치는 다시 신청할 수 없어요.";
+    default:
+      return null;
+  }
+}
 
 const APPLY_FAILED_TOAST = "신청하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
@@ -53,7 +67,10 @@ export function applyButton(
         kind: "disabled",
         label: options.canceled ? "취소된 매치" : "모집 마감",
       };
-    case "INELIGIBLE":
+    case "REJECTED":
+    case "PRIVATE":
+    case "GENDER":
+    case "FULL":
       return { kind: "disabled", label: "신청하기" };
     case "OPEN":
       return { kind: "apply", label: "신청하기" };

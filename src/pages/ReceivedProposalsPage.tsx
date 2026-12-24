@@ -13,7 +13,7 @@ import {
   PLAYER_SOCIAL_PATH,
   receivedProposalPath,
 } from "@/features/player/paths";
-import { pendingReceived } from "@/features/social/format";
+import { proposalsOf } from "@/features/social/format";
 import {
   ownBackTarget,
   readRejectedProposal,
@@ -27,7 +27,8 @@ import { useAuthContext } from "@/hooks/useAuthContext";
 const TICK_MS = 30_000;
 
 // 받은 제안 전체보기 (PLY-01-03)
-// 응답 대기 중인 받은 제안을 남은 시간이 짧은 순으로 보여 줍니다. 카드를 누르면 받은 제안 상세로 갑니다.
+// 응답 대기 중인 제안을 남은 시간이 짧은 순으로 위에, 끝난 제안(수락, 거절, 기한 만료, 취소)을 회색으로
+// 최근에 끝난 순으로 아래에 보여 줍니다. 카드를 누르면 받은 제안 상세로 갑니다.
 // 상세에서 거절하고 돌아오면 "매치 제안을 거절했어요" 스낵바(PLY-03-02)를 띄우고,
 // [취소]를 누르면 거절을 되돌려 카드를 다시 보여 줍니다. 스낵바는 X를 눌러야 닫힙니다.
 export default function ReceivedProposalsPage() {
@@ -75,7 +76,9 @@ export default function ReceivedProposalsPage() {
   }
 
   const proposals =
-    resource.status === "ready" ? pendingReceived(resource.data, now) : [];
+    resource.status === "ready"
+      ? proposalsOf(resource.data, "RECEIVED", now)
+      : [];
 
   return (
     <PageLayout
@@ -109,7 +112,7 @@ export default function ReceivedProposalsPage() {
             </p>
             {proposals.length === 0 ? (
               <p className="typography-body-regular m-0 rounded-lg bg-neutral-default px-inset-large py-inset-extra-large text-center break-keep text-fg-neutral-tertiary">
-                응답을 기다리는 제안이 없어요
+                받은 제안이 없어요
               </p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-small p-0">

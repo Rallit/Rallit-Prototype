@@ -28,13 +28,14 @@ export function PageToast({
       ? "bottom-[96px]"
       : bottom === "cta"
         ? "bottom-[88px]"
-        : "bottom-[calc(24px+env(safe-area-inset-bottom,0px))]";
+        : "bottom-[calc(16px+env(safe-area-inset-bottom,0px))]";
   const content = (
     <Toast
       message={toast?.message ?? null}
       icon={toast?.error ? alertIcon : undefined}
       onDismiss={onDismiss}
       durationMs={toast?.to ? 4000 : 3000}
+      className="max-w-full min-w-0"
     />
   );
 
@@ -45,7 +46,7 @@ export function PageToast({
       {toast?.to ? (
         <Link
           to={toast.to}
-          className="pointer-events-auto max-w-full no-underline"
+          className="pointer-events-auto max-w-full min-w-0 no-underline"
           aria-label={`${toast.message}. 눌러서 이동`}
         >
           {content}

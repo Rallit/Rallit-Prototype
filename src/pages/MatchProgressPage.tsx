@@ -4,13 +4,14 @@ import { cancelMatchApplication, getMyMatchStatus } from "@/apis/matches";
 import type { MyMatch } from "@/apis/matches.types";
 import { PageToast, type PageToastState } from "@/components/common/PageToast";
 import { StatusMessage } from "@/components/common/StatusMessage";
-import { AlertBadge } from "@/components/match-status/AlertBadge";
+import { AlertBadge } from "@/components/common/AlertBadge";
 import { CanceledByHostCard } from "@/components/match-status/CanceledByHostCard";
 import { MatchSummaryBox } from "@/components/match-status/MatchSummaryBox";
 import { ProgressSteps } from "@/components/match-status/ProgressSteps";
 import { RouteMapCard } from "@/components/match-status/RouteMapCard";
 import { StatusHeading } from "@/components/match-status/StatusHeading";
 import { SupportCard } from "@/components/match-status/SupportCard";
+import { UnderfilledNotice } from "@/components/match-status/UnderfilledNotice";
 import { ActionButton } from "@/design-system/ActionButton";
 import { Badge } from "@/design-system/Badge";
 import { Dialog } from "@/design-system/Dialog";
@@ -33,6 +34,7 @@ import {
   hostCanceledDescription,
   formatStepTime,
   progressView,
+  underfilledGuestNotice,
 } from "@/features/match/status";
 import { guestCancelReasonText } from "@/features/match-manage/cancel";
 import { courtTitle } from "@/features/match-manage/format";
@@ -73,7 +75,7 @@ export default function MatchProgressPage() {
   if (match?.isHost) return <Navigate to={matchManagePath(match.id)} replace />;
 
   async function cancelParticipation(target: MyMatch) {
-    const copy = cancelApplicationCopy(target.mySource, "progress");
+    const copy = cancelApplicationCopy(target.mySource);
     setBusy(true);
     try {
       await cancelMatchApplication(target.id);
@@ -89,7 +91,7 @@ export default function MatchProgressPage() {
     }
   }
 
-  const copy = match ? cancelApplicationCopy(match.mySource, "progress") : null;
+  const copy = match ? cancelApplicationCopy(match.mySource) : null;
 
   return (
     <PageLayout
@@ -105,7 +107,7 @@ export default function MatchProgressPage() {
         />
       }
     >
-      <div className="flex flex-col gap-extra-large pt-inset-large pb-inset-extra-large">
+      <div className="flex flex-col gap-extra-large pt-inset-medium pb-inset-extra-large">
         {resource.status === "loading" && <StatusMessage kind="loading" />}
         {resource.status === "error" && (
           <StatusMessage
@@ -164,6 +166,7 @@ function ProgressContent({
 }: ProgressContentProps) {
   const navigate = useNavigate();
   const view = progressView(match);
+  const notice = underfilledGuestNotice(match);
   const summary = (
     <div className="flex flex-col gap-medium">
       <MatchSummaryBox match={match} />
@@ -218,9 +221,15 @@ function ProgressContent({
       <>
         <StatusHeading
           badge={<Badge variant="blue-inverse">참가확정</Badge>}
-          title={confirmedTitle(match.startsAt)}
+          title={confirmedTitle(match)}
           description="시간에 맞춰 매치 장소에 도착해주세요"
         />
+        {notice && (
+          <UnderfilledNotice
+            title={notice.title}
+            description={notice.description}
+          />
+        )}
         <RouteMapCard
           courtName={courtTitle(match)}
           courtAddress={match.courtAddress}

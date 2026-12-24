@@ -1,6 +1,4 @@
-import type { TimeSlot } from "@/apis/players.types";
-
-// 홈 필터와 배너에서 쓰는 서울 시각 계산입니다. 기기 시간대와 상관없이 서울 시간으로 봅니다.
+// 홈 필터와 매치 상세에서 쓰는 서울 시각 계산입니다. 기기 시간대와 상관없이 서울 시간으로 봅니다.
 
 const seoulFormat = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
@@ -63,15 +61,6 @@ export function seoulHours(iso: string, sameDayAs?: string) {
     if (time.day !== start.day || time.month !== start.month) hours += 24;
   }
   return hours;
-}
-
-/** 매치 시작 시각이 프로필 선호 시간대 중 어디에 드는지. 토·일은 주말, 12시 전은 오전입니다. */
-export function matchTimeSlot(startsAt: string): TimeSlot {
-  const { weekday, hour } = seoulTime(startsAt);
-  const weekend = weekday === "토" || weekday === "일";
-  const morning = hour < 12;
-  if (weekend) return morning ? "WEEKEND_MORNING" : "WEEKEND_AFTERNOON";
-  return morning ? "WEEKDAY_MORNING" : "WEEKDAY_AFTERNOON";
 }
 
 /** "2026-12-23" 형식의 서울 날짜 */

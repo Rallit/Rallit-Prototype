@@ -138,7 +138,7 @@ export function BasicProfileStep({
       </div>
 
       <div className="mt-inset-extra-large grid gap-large">
-        <div className="grid gap-medium">
+        <div className="grid gap-small">
           <div className="flex items-center justify-between">
             <label
               htmlFor="onboarding-nickname"
@@ -177,7 +177,7 @@ export function BasicProfileStep({
           <legend className="typography-label-r-medium p-0 text-fg-neutral-secondary">
             성별
           </legend>
-          <div className="mt-medium flex flex-wrap gap-small">
+          <div className="mt-small flex flex-wrap gap-small">
             {genders.map(({ label, value: gender }) => (
               <SelectionChip
                 key={gender}
@@ -199,7 +199,7 @@ export function BasicProfileStep({
           <legend className="typography-label-r-medium p-0 text-fg-neutral-secondary">
             연령대
           </legend>
-          <div className="mt-medium flex flex-wrap gap-small">
+          <div className="mt-small flex flex-wrap gap-small">
             {ageGroups.map(({ label, value: ageGroup }) => (
               <SelectionChip
                 key={ageGroup}

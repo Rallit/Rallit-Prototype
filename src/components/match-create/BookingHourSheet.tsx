@@ -28,7 +28,13 @@ export function BookingHourSheet({
   onDismiss,
 }: BookingHourSheetProps) {
   return (
-    <BottomSheet id={id} title={title} open={open} onDismiss={onDismiss}>
+    <BottomSheet
+      id={id}
+      title={title}
+      open={open}
+      onDismiss={onDismiss}
+      backdrop="overlay"
+    >
       {(dismiss) =>
         open && (
           <HourSheetContent
