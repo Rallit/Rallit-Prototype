@@ -62,9 +62,10 @@ const resultMatches = [
     confirmed: false,
   },
   {
-    matchId: "mock-result-confirmed",
-    startsHours: -100,
-    endsHours: -98,
+    // 지난 매치 목록(mocks/my.ts)의 끝난 매치. 눌렀을 때 확정된 결과가 보이게 id와 시각을 맞춥니다.
+    matchId: "mock-recent-1",
+    startsHours: -72,
+    endsHours: -70,
     opponent: TAEYUN,
     confirmed: true,
   },
@@ -76,8 +77,7 @@ function findResultMatch(matchId: string) {
 
 /** 경기마다 기록된 게임. 처음 읽을 때 만듭니다. */
 const gameStore = new Map<string, MatchGame[]>();
-const forfeitStore = new Map<string, string[]>();
-/** 게임이나 기권·노쇼가 바뀔 때마다 오르는 값 */
+/** 게임이 바뀔 때마다 오르는 값 */
 const versionStore = new Map<string, number>();
 /** 결과 화면을 본 경기. 보기 전에는 결과 확인 할 일(CONFIRM)로 보여 줍니다. */
 const readMatches = new Set<string>();
@@ -96,6 +96,7 @@ function storedGames(matchId: string, opponent: GamePlayer, endsAt: string) {
       id: `${matchId}-game-0`,
       winners: [ME],
       losers: [opponent],
+      forfeitIds: [],
       winnerScore: 6,
       loserScore: 4,
       updatedByNickname: opponent.nickname,
@@ -149,10 +150,15 @@ export function mockMatchGames(matchId: string): MatchGames | null {
     confirmedAt: match.confirmed ? deadline : null,
     legacy: false,
     isParticipant: true,
-    forfeitIds: forfeitStore.get(matchId) ?? [],
+    forfeitIds: [],
     players: [ME, match.opponent],
     games: [...games],
-    myPoints: match.confirmed ? { outcome: "WIN", points: 4 } : null,
+    playerPoints: match.confirmed
+      ? [
+          { userId: ME.userId, outcome: "WIN", points: 4 },
+          { userId: match.opponent.userId, outcome: "LOSS", points: 1 },
+        ]
+      : [],
     version: versionStore.get(matchId) ?? 0,
   };
 }
@@ -197,6 +203,7 @@ function toGame(matchId: string, id: string, input: GameInput): MatchGame {
     id,
     winners: toPlayers(matchId, input.winnerIds),
     losers: toPlayers(matchId, input.loserIds),
+    forfeitIds: input.forfeitIds,
     winnerScore: input.winnerScore,
     loserScore: input.loserScore,
     updatedByNickname: ME.nickname,
@@ -243,16 +250,6 @@ export function mockUpdateGame(
 export function mockDeleteGame(gameId: string, expectedUpdatedAt: string) {
   const { matchId, games, index } = locateGame(gameId, expectedUpdatedAt);
   games.splice(index, 1);
-  bumpVersion(matchId);
-}
-
-export function mockSetForfeits(
-  matchId: string,
-  expectedVersion: number,
-  forfeitIds: string[],
-) {
-  editableGames(matchId, expectedVersion);
-  forfeitStore.set(matchId, [...forfeitIds]);
   bumpVersion(matchId);
 }
 

@@ -1,10 +1,9 @@
-import type { ReactNode } from "react";
-import addIcon from "../../../assets/icons/add-strong.svg";
+import type { MouseEvent, ReactNode } from "react";
 import type { GamePlayer } from "@/apis/matchResults.types";
 import { TextInputField } from "@/design-system/TextInputField";
+import type { GameSide } from "@/features/match-result/record";
 import { AvatarStack } from "./AvatarStack";
-
-export type GameSide = "WIN" | "LOSE";
+import { AddCircle, PlayerPickButton } from "./PlayerPickButton";
 
 type GameSideCardProps = {
   side: GameSide;
@@ -14,6 +13,8 @@ type GameSideCardProps = {
   score: string;
   onScoreChange: (score: string) => void;
   onExpand: () => void;
+  /** 펼친 카드를 다시 눌렀을 때 */
+  onCollapse: () => void;
   /** 플레이어 고르기 버튼을 눌렀을 때 */
   onPickPlayers: () => void;
   menuOpen: boolean;
@@ -21,18 +22,8 @@ type GameSideCardProps = {
   menu?: ReactNode;
 };
 
-const titles: Record<GameSide, string> = { WIN: "WIN", LOSE: "LOSE" };
-
-function AddCircle() {
-  return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-neutral-default">
-      <img src={addIcon} alt="" className="block" />
-    </span>
-  );
-}
-
 // MCH-05-02 게임 입력 시트의 WIN, LOSE 카드입니다.
-// 누르면 펼쳐져 스코어(선택)와 플레이어를 입력하고, 다른 카드는 좁아집니다.
+// 누르면 펼쳐져 스코어(선택)와 플레이어를 입력하고, 다른 카드는 좁아집니다. 다시 누르면 접힙니다.
 export function GameSideCard({
   side,
   layout,
@@ -40,20 +31,30 @@ export function GameSideCard({
   score,
   onScoreChange,
   onExpand,
+  onCollapse,
   onPickPlayers,
   menuOpen,
   menu,
 }: GameSideCardProps) {
-  const title = (
-    <span className="typography-title-bold w-full text-fg-neutral-secondary">
-      {titles[side]}
-    </span>
-  );
-
   if (layout === "expanded") {
+    /** 스코어 입력칸, 버튼, 메뉴가 아닌 곳을 누르면 접습니다. */
+    function collapseOnTap(event: MouseEvent<HTMLDivElement>) {
+      const target = event.target as Element;
+      if (!target.closest("button, [data-score], [role=group]")) onCollapse();
+    }
     return (
-      <div className="box-border flex h-full min-w-0 flex-1 flex-col items-start justify-between rounded-md bg-secondary-inverse p-inset-medium">
-        {title}
+      <div
+        onClick={collapseOnTap}
+        className="box-border flex h-full min-w-0 flex-1 flex-col items-start justify-between rounded-md bg-secondary-inverse p-inset-medium"
+      >
+        <button
+          type="button"
+          aria-expanded
+          onClick={onCollapse}
+          className="typography-title-bold w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-fg-neutral-secondary"
+        >
+          {side}
+        </button>
         <div className="flex w-full flex-col gap-medium">
           <div className="flex w-full items-center justify-between gap-small">
             <span
@@ -62,9 +63,9 @@ export function GameSideCard({
             >
               스코어(선택)
             </span>
-            <div className="w-[120px] shrink-0">
+            <div data-score className="w-[120px] shrink-0">
               <TextInputField
-                aria-label={`${titles[side]} 스코어(선택)`}
+                aria-label={`${side} 스코어(선택)`}
                 inputMode="numeric"
                 autoComplete="off"
                 placeholder="숫자 입력"
@@ -81,18 +82,12 @@ export function GameSideCard({
               players={players}
               size="L"
               trailing={
-                <span className="relative shrink-0">
-                  <button
-                    type="button"
-                    aria-label={`${titles[side]} 플레이어 고르기`}
-                    aria-expanded={menuOpen}
-                    onClick={onPickPlayers}
-                    className="block cursor-pointer appearance-none rounded-pill border-0 bg-transparent p-0"
-                  >
-                    <AddCircle />
-                  </button>
-                  {menu}
-                </span>
+                <PlayerPickButton
+                  label={`${side} 플레이어 고르기`}
+                  open={menuOpen}
+                  onClick={onPickPlayers}
+                  menu={menu}
+                />
               }
             />
           </div>
@@ -118,7 +113,9 @@ export function GameSideCard({
       ].join(" ")}
     >
       <span className="flex w-full flex-col gap-micro">
-        {title}
+        <span className="typography-title-bold w-full text-fg-neutral-secondary">
+          {side}
+        </span>
         {scoreLine}
       </span>
       {!narrow && players.length > 0 && (
