@@ -28,6 +28,8 @@ import {
   MY_MATCH_DETAIL_ROUTE,
   MY_PROFILE_EDIT_PATH,
   MY_PROFILE_PATH,
+  MY_REFUNDS_PATH,
+  MY_REFUND_ACCOUNT_PATH,
   MY_SETTINGS_PATH,
 } from "@/features/my/paths";
 import { NOTIFICATIONS_PATH } from "@/features/notification/paths";
@@ -66,7 +68,6 @@ const MatchWaitingPage = lazy(() => import("@/pages/MatchWaitingPage"));
 const MatchingPlayersPage = lazy(() => import("@/pages/MatchingPlayersPage"));
 const MyPage = lazy(() => import("@/pages/MyPage"));
 const MyProfileEditPage = lazy(() => import("@/pages/MyProfileEditPage"));
-const MyProfilePage = lazy(() => import("@/pages/MyProfilePage"));
 const NotificationsPage = lazy(() => import("@/pages/NotificationsPage"));
 const OnboardingIntroPage = lazy(() => import("@/pages/OnboardingIntroPage"));
 const OnboardingPage = lazy(() => import("@/pages/OnboardingPage"));
@@ -82,6 +83,8 @@ const ReceivedProposalPage = lazy(() => import("@/pages/ReceivedProposalPage"));
 const ReceivedProposalsPage = lazy(
   () => import("@/pages/ReceivedProposalsPage"),
 );
+const RefundAccountPage = lazy(() => import("@/pages/RefundAccountPage"));
+const RefundsPage = lazy(() => import("@/pages/RefundsPage"));
 const ResultConfirmPage = lazy(() => import("@/pages/ResultConfirmPage"));
 const ResultCorrectionPage = lazy(() => import("@/pages/ResultCorrectionPage"));
 const ResultDisputePage = lazy(() => import("@/pages/ResultDisputePage"));
@@ -128,11 +131,13 @@ const serviceRoutes: [string, ReactNode][] = [
   [RANKING_CHANGE_ROUTE, <RankingChangePage key="ranking-change" />],
   // 마이 탭
   [MY_PATH, <MyPage key="my" />],
-  [MY_PROFILE_PATH, <MyProfilePage key="my-profile" />],
+  [MY_PROFILE_PATH, <Navigate key="my-profile" to={MY_PATH} replace />],
   [MY_PROFILE_EDIT_PATH, <MyProfileEditPage key="my-profile-edit" />],
   [MY_SETTINGS_PATH, <SettingsPage key="settings" />],
   [MY_MATCHES_PATH, <PastMatchesPage key="past-matches" />],
   [MY_MATCH_DETAIL_ROUTE, <PastMatchDetailPage key="past-match" />],
+  [MY_REFUNDS_PATH, <RefundsPage key="refunds" />],
+  [MY_REFUND_ACCOUNT_PATH, <RefundAccountPage key="refund-account" />],
 ];
 
 export const routes: AppRoute[] = [

@@ -14,7 +14,7 @@ type ProfileIdentityProps = {
 };
 
 // 프로필 카드 윗줄: 사진(60), 닉네임과 지난달 순위 배지, 구력·NTRP | 성별·연령대.
-// 마이 메인(MY-01-01), 내 프로필(MY-01-02), 공개 프로필(MY-01-06)이 함께 씁니다.
+// 마이 메인(MY-01-01)과 공개 프로필(MY-01-08)이 함께 씁니다.
 export function ProfileIdentity({
   nickname,
   rankBadge,

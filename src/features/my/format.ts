@@ -112,15 +112,20 @@ export function preferredFormatSentence(formats: MatchFormat[]) {
     .join(" · ")} 즐겨요`;
 }
 
-/** 서울 날짜 기준으로 며칠 전인지. "오늘", "어제", "8일 전" */
-export function formatDaysAgo(iso: string, now = new Date()) {
+/** 서울 날짜 기준으로 며칠 지났는지. 오늘이면 0 */
+export function daysSince(iso: string, now = new Date()) {
   const target = seoulDate(new Date(iso));
   const today = seoulDate(now);
-  const days = Math.round(
+  return Math.round(
     (Date.UTC(today.year, today.month - 1, today.day) -
       Date.UTC(target.year, target.month - 1, target.day)) /
       86_400_000,
   );
+}
+
+/** 서울 날짜 기준으로 며칠 전인지. "오늘", "어제", "8일 전" */
+export function formatDaysAgo(iso: string) {
+  const days = daysSince(iso);
   if (days <= 0) return "오늘";
   if (days === 1) return "어제";
   return `${days}일 전`;
@@ -130,12 +135,6 @@ export function formatDaysAgo(iso: string, now = new Date()) {
 export function formatHistoryDate(iso: string) {
   const { year, month, day, weekday } = seoulDate(new Date(iso));
   return `${year}.${String(month).padStart(2, "0")}.${String(day).padStart(2, "0")}(${weekday})`;
-}
-
-/** 승률(%). 승패 기록이 없으면 null */
-export function winRate(wins: number, losses: number) {
-  const total = wins + losses;
-  return total > 0 ? Math.round((wins / total) * 100) : null;
 }
 
 /** 진행 중인 매치 배지 글자: "모집중 2/4", "매치 확정 4/4", "모집 마감" */
@@ -167,13 +166,6 @@ export function matchCardPrice(match: MatchCard) {
 /** 마이 메인 '지난 매치' 줄의 상태: 완료, 취소 */
 export function pastMatchStatusLabel(match: MatchHistoryItem) {
   return match.historyState === "CANCELED" ? "취소" : "완료";
-}
-
-/** 마이 메인 '호스팅한 매치' 줄의 상태: 진행중, 취소됨, 완료 */
-export function hostedMatchStatusLabel(match: MatchHistoryItem) {
-  if (match.historyState === "CANCELED") return "취소됨";
-  if (match.historyState === "FINISHED") return "완료";
-  return "진행중";
 }
 
 /**

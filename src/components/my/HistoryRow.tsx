@@ -7,14 +7,14 @@ type HistoryRowProps = {
   dateLabel: string;
   /** "복식" */
   formatLabel: string;
-  /** 오른쪽 상태. 예: 완료, 취소, 진행중 */
+  /** 오른쪽 상태: 완료, 취소 */
   statusLabel: string;
   /** 취소처럼 흐리게 보여 줄 상태 */
   muted?: boolean;
   to: string;
 };
 
-// 마이 메인(MY-01-01) 지난 매치·호스팅한 매치 카드의 한 줄입니다.
+// 마이 메인(MY-01-01) 지난 매치 카드의 한 줄입니다.
 export function HistoryRow({
   courtName,
   dateLabel,

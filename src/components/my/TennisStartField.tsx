@@ -29,7 +29,7 @@ export function TennisStartField({ value, onChange }: TennisStartFieldProps) {
   }
 
   return (
-    <div className="flex flex-col gap-medium">
+    <div className="flex flex-col gap-small">
       <p
         id={labelId}
         className="typography-label-r-medium m-0 text-fg-neutral-secondary"

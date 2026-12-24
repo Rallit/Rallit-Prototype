@@ -1,34 +1,43 @@
 import { useId, useState } from "react";
 import infoIcon from "../../../assets/icons/info-subtle.svg";
+import rankSymbol from "../../../assets/images/rank-symbol.svg";
+import type { PlayerRankingPeriod } from "@/apis/rankings.types";
+import { RankChange } from "@/components/ranking/RankChange";
+import { FilterChip } from "@/design-system/FilterChip";
 import { IconButton } from "@/design-system/IconButton";
-import { winRate } from "@/features/my/format";
+import type { RankingSummaries } from "@/features/my/ranking";
+import {
+  periodLabels,
+  rankingPeriods,
+  winRateLabel,
+} from "@/features/ranking/period";
 
 type RankingSummaryCardProps = {
-  monthRank: number | null;
-  monthPoints: number;
-  /** 지난달 같은 시점 대비 순위 변동. 양수면 올라감 */
-  monthRankChange: number | null;
-  monthMatches: number;
-  monthWins: number;
-  monthLosses: number;
-  /** 나와의 전적(공개 프로필). 기록이 없으면 null이고 줄을 숨깁니다. */
-  headToHead?: { wins: number; losses: number } | null;
+  summaries: RankingSummaries;
+  /** 나와의 전적. 함께 친 적이 없으면 null이고 줄을 숨깁니다. */
+  headToHead: { wins: number; losses: number } | null;
 };
 
-// 프로필의 '랭킹' 카드(MY-01-02, MY-01-06): 이번 달 순위·포인트·변동, 참여 매치, 승률.
+const rankTitles: Record<PlayerRankingPeriod, string> = {
+  MONTH: "이번달 순위",
+  WEEK: "이번주 순위",
+};
+
+// 공개 프로필(MY-01-08)의 '랭킹' 카드(4572:41597): 월간·주간 순위, 포인트와 변동, 전적·승률·참여, 나와의 전적.
+// Figma의 순위 글자는 36px이지만 토큰에 없어 가장 큰 typography-title-bold(22px)를 씁니다.
 export function RankingSummaryCard({
-  monthRank,
-  monthPoints,
-  monthRankChange,
-  monthMatches,
-  monthWins,
-  monthLosses,
+  summaries,
   headToHead,
 }: RankingSummaryCardProps) {
   const infoId = useId();
   const [showInfo, setShowInfo] = useState(false);
-  const rate = winRate(monthWins, monthLosses);
-  const change = monthRankChange;
+  const [period, setPeriod] = useState<PlayerRankingPeriod>("MONTH");
+  const { rank, points, change, wins, losses, matches } = summaries[period];
+  const stats = [
+    { label: "전적", value: `${wins}승 ${losses}패` },
+    { label: "승률", value: winRateLabel(wins, losses) },
+    { label: "참여", value: `${matches}경기` },
+  ];
 
   return (
     <section
@@ -55,74 +64,69 @@ export function RankingSummaryCard({
             id={infoId}
             className="typography-caption-r-medium m-0 rounded-md bg-neutral-weak px-inset-medium py-inset-small break-keep whitespace-pre-line text-fg-neutral-secondary"
           >
-            {
-              "이번 달 랭킹 매치 포인트로 매긴 순위예요.\n승 4P · 무 2P · 패 1P · 노쇼·기권 -3P"
-            }
+            {`${periodLabels[period]} 랭킹 매치 포인트로 매긴 순위예요.\n승 4P · 무 2P · 패 1P · 노쇼·기권 -3P`}
           </p>
         )}
       </div>
-      <div className="flex items-start justify-between">
-        <div className="flex flex-col gap-micro">
-          <span className="typography-title-bold text-fg-accent-default">
-            {monthRank === null ? "-" : `${monthRank}위`}
-          </span>
-          <span className="typography-label-r-medium flex items-center gap-micro">
-            <span className="text-fg-neutral-secondary">{monthPoints}P</span>
-            {change !== null && change !== 0 && (
-              <>
-                <span
-                  aria-hidden="true"
-                  className={
-                    change > 0
-                      ? "text-fg-accent-default"
-                      : "text-fg-neutral-tertiary"
-                  }
-                >
-                  {change > 0 ? "▲" : "▼"}
-                  {Math.abs(change)}
-                </span>
-                <span className="sr-only">
-                  지난달 같은 시점보다 {Math.abs(change)}계단{" "}
-                  {change > 0 ? "올라감" : "내려감"}
-                </span>
-              </>
-            )}
-          </span>
-        </div>
-        <dl className="m-0 flex min-w-[79px] flex-col items-stretch gap-small">
-          <div className="flex items-center justify-between gap-medium">
-            <dt className="typography-caption-r-medium text-fg-neutral-subtle">
-              참여
-            </dt>
-            <dd className="typography-label-l-medium m-0 text-right text-fg-neutral-secondary">
-              {monthMatches}매치
-            </dd>
-          </div>
-          <div className="flex items-start justify-between gap-medium">
-            <dt className="typography-caption-r-medium py-[2px] text-fg-neutral-subtle">
-              승률
-            </dt>
-            <dd className="m-0 flex flex-col items-end text-right">
-              <span className="typography-label-l-medium text-fg-neutral-secondary">
-                {rate === null ? "-" : `${rate}%`}
-              </span>
-              <span className="typography-caption-r-regular text-fg-neutral-tertiary">
-                {monthWins}승 {monthLosses}패
-              </span>
-            </dd>
-          </div>
-        </dl>
+      <div role="group" aria-label="순위 기간" className="flex gap-small">
+        {rankingPeriods.map((option) => (
+          <FilterChip
+            key={option.value}
+            label={option.label}
+            selected={period === option.value}
+            onClick={() => setPeriod(option.value)}
+          />
+        ))}
       </div>
-      {headToHead && (
-        <p className="m-0 flex items-center justify-between rounded-sm bg-neutral-weak px-inset-medium py-inset-micro">
-          <span className="typography-caption-r-regular text-fg-neutral-secondary">
-            나와의 전적
-          </span>
-          <span className="typography-caption-r-medium text-fg-neutral-default">
-            {headToHead.wins}승 {headToHead.losses}패
-          </span>
-        </p>
-      )}
+      <div className="flex flex-col gap-medium">
+        <div className="relative box-border flex h-[126px] flex-col justify-between overflow-hidden rounded-lg bg-linear-to-b/srgb from-secondary-default via-(--blue-100) via-64% to-(--blue-50) p-inset-large">
+          <img
+            src={rankSymbol}
+            alt=""
+            className="pointer-events-none absolute -top-0.5 right-0 block"
+          />
+          <div className="relative flex flex-col text-fg-neutral-inverse">
+            <span className="typography-caption-r-regular">My Rank</span>
+            <span className="typography-headline-bold">
+              {rankTitles[period]}
+            </span>
+          </div>
+          <div className="relative flex items-end justify-between text-fg-neutral-secondary">
+            <span className="typography-title-bold">
+              {rank === null ? "-위" : `${rank}위`}
+            </span>
+            <span className="flex items-center gap-micro">
+              <span className="typography-headline-bold">{points}P</span>
+              {rank !== null && <RankChange change={change} />}
+            </span>
+          </div>
+        </div>
+        <dl className="m-0 flex pt-inset-micro">
+          {stats.map((stat) => (
+            <div
+              key={stat.label}
+              className="flex min-w-0 flex-1 flex-col items-center gap-0.5"
+            >
+              <dt className="typography-caption-r-medium text-fg-neutral-subtle">
+                {stat.label}
+              </dt>
+              <dd className="typography-label-r-bold m-0 text-fg-neutral-default">
+                {stat.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {headToHead && (
+          <p className="m-0 flex items-center justify-between rounded-sm bg-neutral-weak px-inset-medium py-inset-micro">
+            <span className="typography-caption-r-regular text-fg-neutral-secondary">
+              나와의 전적
+            </span>
+            <span className="typography-caption-r-medium text-fg-neutral-default">
+              {headToHead.wins}승 {headToHead.losses}패
+            </span>
+          </p>
+        )}
+      </div>
     </section>
   );
 }
