@@ -1,7 +1,7 @@
 -- 매치 현황(MCH-01~04) 시험 데이터: 시험 계정 테스트현황(a11ce000-0000-4000-8000-000000000106)의 매치
 --
 -- migration이 아닙니다. 실험용 DB(rallit-prototype-dev)의 SQL Editor에서만 실행합니다. 운영 DB에는 넣지 않습니다.
--- supabase/migrations의 20261221160000_add_match_status_flow까지 적용돼 있어야 합니다.
+-- supabase/migrations의 20261224120000_update_match_recruit_rules까지 적용돼 있어야 합니다.
 --
 -- 여러 번 실행해도 됩니다. 고정 id(a11ce106-0000-4000-8000-0000000000NN)의 매치와 그 참가 행을 지금 시각 기준으로
 -- 다시 맞춥니다(on conflict do update). 다른 행은 건드리지 않습니다.
@@ -11,7 +11,7 @@
 --
 -- 만드는 매치(시각은 서울 기준, 오늘부터 며칠 뒤)
 --   01 내가 연 매치, 모집중, 새 신청 3명(MCH-02-01)
---   02 내가 연 매치, 모집 마감이 지났는데 정원 미달(MCH-02-06)
+--   02 내가 연 매치, 1차 모집 마감이 지났는데 정원 미달(MCH-02-06)
 --   03 내가 연 매치, 취소함(MCH-02-08)
 --   04 신청한 매치, 수락 대기(MCH-03-01). 봇이 반응하지 않게 is_demo 표시
 --   05 신청한 매치, 수락 대기. 봇(시드 호스트)이 10분~3시간 안에 수락하거나 거절합니다
@@ -20,6 +20,8 @@
 --   08 호스트가 취소한 매치(MCH-04-05)
 --   09 거절된 신청, 10 만료된 신청(참여 대기의 '만료된 신청')
 --   11 내가 연 매치, 새 신청 없음(MCH-02-05)
+--   12 신청한 매치, 참가 확정인데 정원 미달(신청 현황의 인원 미달 안내)
+--   13 내가 연 매치, 정원이 차서 매치 확정(MCH-02-09)
 
 begin;
 
@@ -53,12 +55,14 @@ insert into status_fixture values
   (8, '5eed0000-0000-4000-8000-000000000007', 'GENERAL', 'SINGLES', 3, 14, 'c0000000-0000-4000-8000-000000000007', null, 10000, 2, 3.0, 3.0, null, true, 'NOT_ENOUGH_PLAYERS'),
   (9, '5eed0000-0000-4000-8000-000000000008', 'GENERAL', 'SINGLES', 4, 19, 'c0000000-0000-4000-8000-000000000014', null, 10000, 2, null, null, null, false, null),
   (10, '5eed0000-0000-4000-8000-000000000001', 'GENERAL', 'SINGLES', 3, 10, 'c0000000-0000-4000-8000-000000000010', null, 0, 2, null, null, null, false, null),
-  (11, 'a11ce000-0000-4000-8000-000000000106', 'GENERAL', 'SINGLES', 7, 19, 'c0000000-0000-4000-8000-000000000001', null, 0, 2, null, null, null, false, null);
+  (11, 'a11ce000-0000-4000-8000-000000000106', 'GENERAL', 'SINGLES', 7, 19, 'c0000000-0000-4000-8000-000000000001', null, 0, 2, null, null, null, false, null),
+  (12, '5eed0000-0000-4000-8000-000000000003', 'GENERAL', 'DOUBLES', 1, 21, 'c0000000-0000-4000-8000-000000000002', null, 12000, 4, 2.5, null, -1, false, null),
+  (13, 'a11ce000-0000-4000-8000-000000000106', 'GENERAL', 'SINGLES', 8, 14, 'c0000000-0000-4000-8000-000000000002', '3번 코트', 10000, 2, 3.0, 3.0, null, false, null);
 
 insert into public.matches (
   id, host_id, match_type, format, starts_at, ends_at, court_id, court_note, fee_per_person,
   capacity, ntrp_min, ntrp_max, status, origin, recruit_closes_at, cancel_reason, canceled_at,
-  is_demo
+  is_demo, created_at
 )
 select
   ('a11ce106-0000-4000-8000-' || lpad(f.n::text, 12, '0'))::uuid,
@@ -80,7 +84,9 @@ select
   case when f.closes_in_hours is not null then now() + make_interval(hours => f.closes_in_hours) end,
   f.cancel_reason,
   case when f.canceled then now() - interval '2 hours' end,
-  false
+  false,
+  -- 1차 마감보다 먼저 연 매치여야 인원 미달 처리를 합니다.
+  now() - interval '4 days'
 from status_fixture f
 on conflict (id) do update set
   host_id = excluded.host_id,
@@ -102,6 +108,10 @@ on conflict (id) do update set
   cancel_reason = excluded.cancel_reason,
   cancel_reason_detail = null,
   canceled_at = excluded.canceled_at,
+  created_at = excluded.created_at,
+  underfilled_at = null,
+  underfilled_extended_at = null,
+  underfilled_reminded_at = null,
   participation_recorded_at = null;
 
 -- 참가 행: (매치 번호, 사용자, 상태, 경로, 몇 분 전에 상태가 바뀌었는지, 봇 제외 표시)
@@ -140,7 +150,11 @@ insert into status_fixture_people values
   (9, 'a11ce000-0000-4000-8000-000000000106', 'REJECTED', 'APPLICATION', 1440, true),
   (10, '5eed0000-0000-4000-8000-000000000001', 'CONFIRMED', 'HOST', 6000, true),
   (10, 'a11ce000-0000-4000-8000-000000000106', 'EXPIRED', 'APPLICATION', 2880, true),
-  (11, 'a11ce000-0000-4000-8000-000000000106', 'CONFIRMED', 'HOST', 600, true);
+  (11, 'a11ce000-0000-4000-8000-000000000106', 'CONFIRMED', 'HOST', 600, true),
+  (12, '5eed0000-0000-4000-8000-000000000003', 'CONFIRMED', 'HOST', 4320, true),
+  (12, 'a11ce000-0000-4000-8000-000000000106', 'CONFIRMED', 'APPLICATION', 1500, true),
+  (13, 'a11ce000-0000-4000-8000-000000000106', 'CONFIRMED', 'HOST', 2880, true),
+  (13, '5eed0000-0000-4000-8000-000000000004', 'CONFIRMED', 'APPLICATION', 600, true);
 
 insert into public.match_participants (
   match_id, user_id, status, source, payment_due_at, paid_at, status_changed_at, created_at, is_demo

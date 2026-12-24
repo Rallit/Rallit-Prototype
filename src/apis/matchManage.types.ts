@@ -32,7 +32,7 @@ export type CancelMatchInput = {
 
 /**
  * 인원 미달 결정
- * - EXTEND: 마감을 24시간 늘리고 모집 계속
+ * - EXTEND: 최종 마감(시작 1시간 전)까지 모집 계속
  * - PROCEED: 지금 확정된 인원으로 진행(정원을 줄여 매치 확정)
  * 매치 취소는 cancelMatch로 합니다.
  */

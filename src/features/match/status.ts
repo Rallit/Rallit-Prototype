@@ -54,16 +54,6 @@ export function responseDeadline(match: MyMatch) {
   ).toISOString();
 }
 
-/** 남은 시간 "22:36 남음" (시:분) */
-export function formatRemaining(iso: string, now = Date.now()) {
-  const minutes = Math.max(
-    0,
-    Math.floor((new Date(iso).getTime() - now) / 60_000),
-  );
-  const hours = Math.floor(minutes / 60);
-  return `${String(hours).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} 남음`;
-}
-
 const WAITING: ParticipantStatus[] = ["PENDING"];
 const ENDED: ParticipantStatus[] = ["REJECTED", "EXPIRED", "CANCELED"];
 
@@ -187,14 +177,33 @@ export function matchDates(matches: MyMatch[], now = Date.now()) {
   );
 }
 
-/** 모집 마감이 지났는데 정원이 안 찬 내가 연 매치(인원 미달). 시작 전까지만 */
-export function isUnderfilled(match: MatchCard, now = Date.now()) {
+/** 1차 모집 마감이 지났는데 정원이 안 차 호스트의 선택을 기다리는 매치(인원 미달) */
+export function isUnderfilled(match: MyMatch) {
   return (
-    match.matchState === "RECRUITING" &&
-    new Date(match.recruitClosesAt).getTime() <= now &&
-    new Date(match.startsAt).getTime() > now &&
-    match.confirmedCount < match.capacity
+    match.matchState === "RECRUITING" && match.underfilledState === "UNDECIDED"
   );
+}
+
+/**
+ * 인원 미달인 매치에 참가 확정된 게스트에게 신청 현황에서 보여 줄 안내. 미달이 아니면 null.
+ * 확정 게스트가 한 명이라도 있으면 최종 마감 뒤 지금 인원으로 진행됩니다.
+ */
+export function underfilledGuestNotice(match: MyMatch) {
+  if (
+    match.isHost ||
+    match.myStatus !== "CONFIRMED" ||
+    match.matchState !== "RECRUITING" ||
+    match.underfilledState === null
+  ) {
+    return null;
+  }
+  return {
+    title: "아직 인원이 다 모이지 않았어요",
+    description:
+      match.underfilledState === "UNDECIDED"
+        ? "호스트가 진행 여부를 정하고 있어요. 따로 정하지 않으면 지금 인원으로 진행돼요."
+        : "호스트가 모집을 이어 가고 있어요. 시작 1시간 전까지 다 모이지 않으면 지금 인원으로 진행돼요.",
+  };
 }
 
 /**
@@ -267,15 +276,11 @@ export function canCancelParticipation(match: MyMatch, now = Date.now()) {
 }
 
 /**
- * 신청 취소 다이얼로그 문구.
- * 참여 대기 목록(MCH-01-02)은 "해당 매치 신청을…", 신청 현황(MCH-04-01)은 "매치 신청을…",
+ * 신청 취소 다이얼로그 문구. 신청 현황(MCH-04-01)은 "매치 신청을…",
  * 제안을 수락해 들어온 매치(MCH-04-01b)는 제안 수락 취소 문구입니다.
  * 안내 문구는 Figma처럼 첫 문장 뒤에서 줄이 바뀌도록 둘째 문장의 첫 두 낱말을 줄을 바꾸지 않는 공백(\u00a0)으로 묶었습니다.
  */
-export function cancelApplicationCopy(
-  source: ParticipantSource,
-  from: "waiting" | "progress",
-) {
+export function cancelApplicationCopy(source: ParticipantSource) {
   if (source === "PROPOSAL") {
     return {
       title: "제안 수락을 취소하시겠어요?",
@@ -285,10 +290,7 @@ export function cancelApplicationCopy(
     };
   }
   return {
-    title:
-      from === "waiting"
-        ? "해당 매치 신청을 취소하시겠어요?"
-        : "매치 신청을 취소하시겠어요?",
+    title: "매치 신청을 취소하시겠어요?",
     description:
       "호스트에게 보낸 신청이 삭제돼요. 모집기간\u00a0내에 다시 신청할 수 있어요.",
     done: "매치 신청을 취소했어요",
