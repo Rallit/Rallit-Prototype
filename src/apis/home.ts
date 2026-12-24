@@ -1,14 +1,28 @@
-import { withoutPastDates } from "@/features/home/filter";
+import {
+  DEFAULT_HOME_FILTER,
+  MAX_SAVED_TIME_RANGES,
+  conditionFilterCount,
+  visibleHomeMatches,
+  withoutPastDates,
+} from "@/features/home/filter";
 import { supabase } from "@/lib/supabase";
-import { mockHomeMatches, mockMatchParticipants } from "@/mocks/home";
+import {
+  mockFinishedMatches,
+  mockHomeMatches,
+  mockMatchParticipants,
+} from "@/mocks/home";
 import { mockMyMatches } from "@/mocks/matches";
 import type {
+  FinishedMatch,
+  HomeCondition,
   HomeFilter,
+  HomeMatchPage,
   HomeSort,
   MatchDetail,
   MatchOrigin,
   MatchParticipant,
   MyParticipation,
+  SavedHomeFilter,
   SavedTimeRange,
 } from "./home.types";
 import {
@@ -20,45 +34,106 @@ import {
 import type {
   MatchCard,
   MatchFormat,
+  MatchType,
   ParticipantSource,
   ParticipantStatus,
 } from "./matches.types";
-import type { Ntrp } from "./onboarding.types";
+import type { Gender, Ntrp } from "./onboarding.types";
+import { getPlayerProfile } from "./players";
 
 // 홈(매치 찾기)과 매치 상세에서 쓰는 함수입니다.
 // Supabase가 연결되지 않았으면 최소 목 데이터로 동작하고, 새로고침하면 바꾼 내용이 사라집니다.
 
-/** 저장 시간대는 5개까지 둡니다. 더 저장하면 가장 오래된 것을 지웁니다. */
-export const MAX_SAVED_TIME_RANGES = 5;
+/** 홈 목록은 10개씩 불러와 이어 붙입니다. */
+const HOME_PAGE_SIZE = 10;
 
 let mockFilter: HomeFilter | null = null;
+let mockLastCondition: HomeCondition | null = null;
 let mockFavorites: string[] = ["마포구", "서초구"];
 let mockTimeRanges: SavedTimeRange[] = [
   { id: "mock-time-1", startHour: 16, endHour: 19 },
 ];
 
 /**
- * 홈 목록: 공개 모집 중이고 신청 마감 전인 매치. 내가 연 매치는 뺍니다. 시작 시각 순입니다.
- * 필터와 정렬은 화면에서 바로 바꿀 수 있게 features/home에서 합니다.
+ * 홈 목록의 한 쪽: 공개 모집 중이고 자리가 남은 앞으로의 매치에 필터와 정렬을 적용합니다. 내가 연 매치는 뺍니다.
+ * after(앞 쪽의 마지막 매치 id)를 넘기면 그 다음부터 돌려줍니다.
  */
-export async function listHomeMatches(userId: string): Promise<MatchCard[]> {
+export async function listHomeMatches(
+  userId: string,
+  filter: HomeFilter,
+  after: string | null = null,
+): Promise<HomeMatchPage> {
   if (!supabase) {
-    return mockHomeMatches().filter((match) => match.hostId !== userId);
+    const matches = visibleHomeMatches(
+      mockHomeMatches().filter((match) => match.hostId !== userId),
+      filter,
+      await getPlayerProfile(userId),
+    );
+    const start = matches.findIndex((match) => match.id === after) + 1;
+    return toPage(matches.slice(start, start + HOME_PAGE_SIZE + 1));
   }
 
-  const now = new Date().toISOString();
-  const { data, error } = await supabase
-    .from("match_cards")
-    .select("*")
-    .eq("origin", "HOST")
-    .eq("match_state", "RECRUITING")
-    .neq("host_id", userId)
-    .gt("starts_at", now)
-    .gt("recruit_closes_at", now)
-    .order("starts_at")
-    .limit(200);
+  const { data, error } = await supabase.rpc("list_home_matches", {
+    p_sort: filter.sort,
+    p_dates: filter.dates,
+    p_start_hour: filter.startHour,
+    p_end_hour: filter.endHour,
+    p_districts: filter.districts,
+    p_formats: filter.formats,
+    p_same_gender_only: filter.sameGenderOnly,
+    p_ntrp_min: filter.ntrpMin,
+    p_ntrp_max: filter.ntrpMax,
+    p_ranking_only: filter.rankingOnly,
+    p_after: after,
+    p_limit: HOME_PAGE_SIZE + 1,
+  });
   if (error) throw error;
-  return (data as MatchCardRow[]).map(toMatchCard);
+  return toPage((data as MatchCardRow[]).map(toMatchCard));
+}
+
+/** 하나 더 받아 온 목록으로 다음 쪽이 있는지 봅니다. */
+function toPage(matches: MatchCard[]): HomeMatchPage {
+  return {
+    matches: matches.slice(0, HOME_PAGE_SIZE),
+    hasMore: matches.length > HOME_PAGE_SIZE,
+  };
+}
+
+type FinishedMatchRow = {
+  match_id: string;
+  match_type: MatchType;
+  format: MatchFormat;
+  starts_at: string;
+  ends_at: string;
+  closes_at: string;
+  court_name: string;
+  fee_per_person: number;
+  ntrp_min: number | string | null;
+  ntrp_max: number | string | null;
+  same_gender_only: boolean;
+  host_gender: Gender | null;
+};
+
+/** 종료 매치: 끝난 지 72시간이 안 됐고 결과가 확정되지 않은 내 경기. 남은 시간이 짧은 순입니다. */
+export async function listMyFinishedMatches(): Promise<FinishedMatch[]> {
+  if (!supabase) return mockFinishedMatches();
+
+  const { data, error } = await supabase.rpc("list_my_finished_matches");
+  if (error) throw error;
+  return (data as FinishedMatchRow[]).map((row) => ({
+    matchId: row.match_id,
+    matchType: row.match_type,
+    format: row.format,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    closesAt: row.closes_at,
+    courtName: row.court_name,
+    feePerPerson: row.fee_per_person,
+    ntrpMin: toNumber(row.ntrp_min),
+    ntrpMax: toNumber(row.ntrp_max),
+    sameGenderOnly: row.same_gender_only,
+    hostGender: row.host_gender,
+  }));
 }
 
 /** 매치 상세의 매치 정보. 목 모드에서는 홈 목록과 매치 현황의 목 매치에서 찾고, 모두 공개 모집으로 봅니다. */
@@ -99,24 +174,42 @@ function toNumber(value: number | string | null) {
   return value === null ? null : Number(value);
 }
 
-function toHomeFilter(row: HomeFilterRow): HomeFilter {
-  return {
-    sort: row.sort,
-    dates: row.dates,
-    startHour: row.start_hour,
-    endHour: row.end_hour,
-    districts: row.districts,
+function toSavedFilter(row: HomeFilterRow): SavedHomeFilter {
+  const condition: HomeCondition = {
     formats: row.formats,
     sameGenderOnly: row.same_gender_only,
     ntrpMin: toNumber(row.ntrp_min),
     ntrpMax: toNumber(row.ntrp_max),
-    rankingOnly: row.ranking_only,
+  };
+  return {
+    filter: withoutPastDates({
+      ...DEFAULT_HOME_FILTER,
+      sort: row.sort,
+      dates: row.dates,
+      startHour: row.start_hour,
+      endHour: row.end_hour,
+      districts: row.districts,
+      rankingOnly: row.ranking_only,
+    }),
+    lastCondition: conditionFilterCount(condition) > 0 ? condition : null,
   };
 }
 
-/** 마지막으로 적용한 홈 필터. 처음이면 null */
-export async function getHomeFilter(): Promise<HomeFilter | null> {
-  if (!supabase) return mockFilter && withoutPastDates(mockFilter);
+/** 마지막으로 적용한 홈 필터와 조건. 저장한 적이 없으면 null */
+export async function getSavedHomeFilter(): Promise<SavedHomeFilter | null> {
+  if (!supabase) {
+    if (!mockFilter && !mockLastCondition) return null;
+    return {
+      filter: withoutPastDates({
+        ...(mockFilter ?? DEFAULT_HOME_FILTER),
+        formats: [],
+        sameGenderOnly: false,
+        ntrpMin: null,
+        ntrpMax: null,
+      }),
+      lastCondition: mockLastCondition,
+    };
+  }
 
   const { data, error } = await supabase
     .from("home_filters")
@@ -125,10 +218,10 @@ export async function getHomeFilter(): Promise<HomeFilter | null> {
     )
     .maybeSingle<HomeFilterRow>();
   if (error) throw error;
-  return data ? withoutPastDates(toHomeFilter(data)) : null;
+  return data ? toSavedFilter(data) : null;
 }
 
-/** 적용한 홈 필터를 저장합니다. 다음에 홈을 열면 그대로 보여 줍니다. */
+/** 적용한 홈 필터를 저장합니다. 다음에 홈을 열면 그대로 보여 줍니다. 조건은 saveLastCondition이 따로 저장합니다. */
 export async function saveHomeFilter(
   filter: HomeFilter,
   userId: string,
@@ -138,6 +231,7 @@ export async function saveHomeFilter(
     return;
   }
 
+  // 넘기지 않은 칼럼(조건)은 저장된 값이 그대로 남습니다.
   const { error } = await supabase.from("home_filters").upsert({
     user_id: userId,
     sort: filter.sort,
@@ -145,11 +239,28 @@ export async function saveHomeFilter(
     start_hour: filter.startHour,
     end_hour: filter.endHour,
     districts: filter.districts,
-    formats: filter.formats,
-    same_gender_only: filter.sameGenderOnly,
-    ntrp_min: filter.ntrpMin,
-    ntrp_max: filter.ntrpMax,
     ranking_only: filter.rankingOnly,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+}
+
+/** 조건 시트에서 적용한 조건을 기억합니다. 조건 시트의 [이전 설정 불러오기]가 다시 꺼내 씁니다. */
+export async function saveLastCondition(
+  condition: HomeCondition,
+  userId: string,
+): Promise<void> {
+  if (!supabase) {
+    mockLastCondition = condition;
+    return;
+  }
+
+  const { error } = await supabase.from("home_filters").upsert({
+    user_id: userId,
+    formats: condition.formats,
+    same_gender_only: condition.sameGenderOnly,
+    ntrp_min: condition.ntrpMin,
+    ntrp_max: condition.ntrpMax,
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;
@@ -223,8 +334,8 @@ export async function listSavedTimeRanges(): Promise<SavedTimeRange[]> {
 }
 
 /**
- * 시간대를 저장합니다. 이미 있으면 그대로 두고,
- * 5개를 넘으면 가장 오래된 것을 지웁니다. 저장한 뒤의 목록을 돌려줍니다.
+ * 시간대를 저장하고 저장한 뒤의 목록을 돌려줍니다. 이미 있으면 그대로 둡니다.
+ * 4개가 차 있으면 더 저장하지 않습니다(화면에서 [설정 저장]을 막습니다).
  */
 export async function saveTimeRange(
   startHour: number,
@@ -232,15 +343,14 @@ export async function saveTimeRange(
   userId: string,
 ): Promise<SavedTimeRange[]> {
   if (!supabase) {
-    if (
-      !mockTimeRanges.some(
-        (range) => range.startHour === startHour && range.endHour === endHour,
-      )
-    ) {
+    const saved = mockTimeRanges.some(
+      (range) => range.startHour === startHour && range.endHour === endHour,
+    );
+    if (!saved && mockTimeRanges.length < MAX_SAVED_TIME_RANGES) {
       mockTimeRanges = [
         { id: `mock-time-${Date.now()}`, startHour, endHour },
         ...mockTimeRanges,
-      ].slice(0, MAX_SAVED_TIME_RANGES);
+      ];
     }
     return mockTimeRanges;
   }
@@ -252,20 +362,21 @@ export async function saveTimeRange(
       { onConflict: "user_id,start_hour,end_hour", ignoreDuplicates: true },
     );
   if (error) throw error;
+  return listSavedTimeRanges();
+}
 
-  const ranges = await listSavedTimeRanges();
-  const overflow = ranges.slice(MAX_SAVED_TIME_RANGES);
-  if (overflow.length > 0) {
-    const { error: deleteError } = await supabase
-      .from("home_saved_time_ranges")
-      .delete()
-      .in(
-        "id",
-        overflow.map((range) => range.id),
-      );
-    if (deleteError) throw deleteError;
+/** 저장한 시간대 하나를 지웁니다. */
+export async function removeSavedTimeRange(id: string): Promise<void> {
+  if (!supabase) {
+    mockTimeRanges = mockTimeRanges.filter((range) => range.id !== id);
+    return;
   }
-  return ranges.slice(0, MAX_SAVED_TIME_RANGES);
+
+  const { error } = await supabase
+    .from("home_saved_time_ranges")
+    .delete()
+    .eq("id", id);
+  if (error) throw error;
 }
 
 type ParticipantRow = {
@@ -275,6 +386,7 @@ type ParticipantRow = {
     nickname: string;
     ntrp: Ntrp | null;
     tennis_started_on: string | null;
+    gender: Gender | null;
   } | null;
 };
 
@@ -292,7 +404,7 @@ export async function listMatchParticipants(
   const { data, error } = await supabase
     .from("match_participants")
     .select(
-      "user_id, source, player_profiles(nickname, ntrp, tennis_started_on)",
+      "user_id, source, player_profiles(nickname, ntrp, tennis_started_on, gender)",
     )
     .eq("match_id", match.id)
     .in("status", ["CONFIRMED", "PAYMENT_PENDING"])
@@ -306,6 +418,7 @@ export async function listMatchParticipants(
       tennisStartedOn: toYearMonth(
         row.player_profiles?.tennis_started_on ?? null,
       ),
+      gender: row.player_profiles?.gender ?? null,
       isHost: row.user_id === match.hostId,
     }))
     .sort((a, b) => Number(b.isHost) - Number(a.isHost));

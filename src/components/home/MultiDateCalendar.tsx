@@ -10,6 +10,8 @@ type MultiDateCalendarProps = {
   onChange: (dates: string[]) => void;
   min: string;
   max: string;
+  /** 고를 수 있는 날짜 수. 다 고르면 나머지 날짜를 누를 수 없습니다. */
+  maxCount: number;
 };
 
 function toDateString(year: number, month: number, day: number) {
@@ -27,6 +29,7 @@ export function MultiDateCalendar({
   onChange,
   min,
   max,
+  maxCount,
 }: MultiDateCalendarProps) {
   const initial = value[0] ?? min;
   const [view, setView] = useState({
@@ -118,7 +121,10 @@ export function MultiDateCalendar({
               key={date}
               type="button"
               // 고른 날짜는 범위를 벗어나도(자정이 지나 지난 날이 된 경우) 풀 수 있게 둡니다.
-              disabled={!selected && (date < min || date > max)}
+              disabled={
+                !selected &&
+                (date < min || date > max || value.length >= maxCount)
+              }
               aria-pressed={selected}
               aria-label={`${view.month + 1}월 ${day}일`}
               onClick={() => toggle(date)}
