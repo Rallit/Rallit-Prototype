@@ -73,7 +73,7 @@ export function mockMatchHistory(): MatchHistoryItem[] {
       historyState: "ONGOING",
     },
     {
-      ...card("mock-recent-1", -72, {}),
+      ...card("mock-recent-1", -78, {}),
       isHost: false,
       myStatus: "CONFIRMED",
       historyState: "FINISHED",
@@ -119,5 +119,5 @@ export const mockMyAccount: MyAccount = {
 };
 
 export function mockLastMatchAt(): string {
-  return hoursFromNow(-72);
+  return hoursFromNow(-78);
 }

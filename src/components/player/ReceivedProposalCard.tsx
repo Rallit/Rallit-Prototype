@@ -8,7 +8,6 @@ import { matchFormatLabels } from "@/features/player/format";
 import {
   amPmDateTime,
   feePerPersonLabel,
-  proposalClosesAt,
   proposalStatusBadges,
   remainingTime,
   shownStatus,
@@ -36,7 +35,7 @@ export function ReceivedProposalCard({
 }: ReceivedProposalCardProps) {
   const status = shownStatus(proposal, now);
   const ended = status !== "PENDING";
-  const remaining = remainingTime(proposalClosesAt(proposal), now);
+  const remaining = remainingTime(proposal.respondBy, now);
   const metaColor = ended
     ? "text-fg-neutral-subtle"
     : "text-fg-neutral-tertiary";

@@ -1,4 +1,4 @@
-import type { MatchCard, MatchPlayer } from "@/apis/matches.types";
+import type { MatchCard } from "@/apis/matches.types";
 import type {
   GameInput,
   GamePlayer,
@@ -64,8 +64,8 @@ const resultMatches = [
   {
     // 지난 매치 목록(mocks/my.ts)의 끝난 매치. 눌렀을 때 확정된 결과가 보이게 id와 시각을 맞춥니다.
     matchId: "mock-recent-1",
-    startsHours: -72,
-    endsHours: -70,
+    startsHours: -78,
+    endsHours: -76,
     opponent: TAEYUN,
     confirmed: true,
   },
@@ -279,8 +279,4 @@ export function mockResultMatchCards(): MatchCard[] {
       ...cardExtras(startsAt),
     };
   });
-}
-
-export function mockMatchPlayers(matchId: string): MatchPlayer[] {
-  return players(matchId).map((player) => ({ ...player }));
 }

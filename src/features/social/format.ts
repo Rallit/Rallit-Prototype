@@ -85,22 +85,21 @@ export function remainingTime(deadline: string, now = Date.now()) {
 }
 
 /**
- * 목록에 보여 줄 상태. 응답 대기인데 모집 마감(proposalClosesAt)이 지났으면
+ * 목록에 보여 줄 상태. 응답 대기인데 응답 기한이 지났으면
  * 수락할 수 없으므로 기한 만료로 봅니다.
  */
 export function shownStatus(
   proposal: MatchProposal,
   now: number,
 ): ProposalStatus {
-  return proposal.status === "PENDING" &&
-    time(proposalClosesAt(proposal)) <= now
+  return proposal.status === "PENDING" && time(proposal.respondBy) <= now
     ? "EXPIRED"
     : proposal.status;
 }
 
 /** 응답이 끝난 시각. 응답하지 않고 만료됐으면 응답 기한 */
 function endedAt(proposal: MatchProposal) {
-  return time(proposal.respondedAt ?? proposalClosesAt(proposal));
+  return time(proposal.respondedAt ?? proposal.respondBy);
 }
 
 /**
@@ -115,7 +114,7 @@ export function proposalsOf(
   const mine = proposals.filter((item) => item.direction === direction);
   const waiting = mine
     .filter((item) => shownStatus(item, now) === "PENDING")
-    .sort((a, b) => time(proposalClosesAt(a)) - time(proposalClosesAt(b)));
+    .sort((a, b) => time(a.respondBy) - time(b.respondBy));
   const ended = mine
     .filter((item) => shownStatus(item, now) !== "PENDING")
     .sort((a, b) => endedAt(b) - endedAt(a));
@@ -154,16 +153,6 @@ export function proposalRequirements(proposal: MatchProposal) {
     matchFormatLabels[proposal.format],
     formatNtrpRange(proposal.ntrpMin, proposal.ntrpMax),
   ];
-}
-
-/**
- * 모집 마감 시각: 응답 기한과 기존 매치의 모집 마감 중 이른 시각.
- * 이 시각이 지나면 제안을 수락할 수 없습니다.
- */
-export function proposalClosesAt(proposal: MatchProposal) {
-  const { respondBy, recruitClosesAt } = proposal;
-  if (!recruitClosesAt) return respondBy;
-  return time(recruitClosesAt) < time(respondBy) ? recruitClosesAt : respondBy;
 }
 
 /** 코트 주소. 주소가 없으면 "서울 서초구" */

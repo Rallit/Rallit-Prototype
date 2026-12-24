@@ -184,11 +184,14 @@ export function draftProblem(draft: GameDraft): string | null {
   return null;
 }
 
-/** 양쪽에 한 명 이상 있거나 기권한 플레이어가 있으면 저장할 수 있습니다. */
-export function draftReady(draft: GameDraft) {
-  const filled = draft.winnerIds.length > 0 && draft.loserIds.length > 0;
+/**
+ * 양쪽에 한 명 이상 있어야 저장할 수 있습니다. 단식은 기권한 플레이어만 골라도 이긴 쪽이 정해집니다.
+ * 복식에서 이긴 쪽을 비운 채 저장하면 기록에 이름이 없는 참가자가 모두 노쇼가 되므로 막습니다.
+ */
+export function draftReady(draft: GameDraft, playerIds: string[], max: number) {
+  const { winnerIds, loserIds } = draftInput(draft, playerIds, max);
   return (
-    (filled || draft.forfeitIds.length > 0) && draftProblem(draft) === null
+    winnerIds.length > 0 && loserIds.length > 0 && draftProblem(draft) === null
   );
 }
 

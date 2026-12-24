@@ -65,7 +65,7 @@ export function GameSheet({
   const max = maxPlayersPerSide(format);
   const playerIds = players.map((player) => player.userId);
   const problem = draftProblem(draft);
-  const canSave = draftReady(draft) && !busy;
+  const canSave = draftReady(draft, playerIds, max) && !busy;
 
   // 카드 밖(기권 줄, 제목, 버튼)을 누르면 펼친 카드를 접습니다. 다른 카드를 누르면 그 카드가 펼쳐집니다.
   // pointerdown에 접으면 누르던 자리가 밀려 클릭을 놓치므로 click에 접습니다.
@@ -193,8 +193,15 @@ export function GameSheet({
 
   const message = error ?? problem;
 
+  // 저장하는 중에 닫으면 저장이 끝날 때 새로 연 시트가 닫히므로, 끝날 때까지 닫지 못하게 합니다.
   return (
-    <BottomSheet id="game-sheet" title={title} open onDismiss={onDismiss}>
+    <BottomSheet
+      id="game-sheet"
+      title={title}
+      open
+      onDismiss={onDismiss}
+      dismissible={!busy}
+    >
       {(dismiss) => (
         <>
           <div

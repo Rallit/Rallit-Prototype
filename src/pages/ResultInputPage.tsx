@@ -81,7 +81,7 @@ export default function ResultInputPage() {
   const [sheet, setSheet] = useState<SheetState>(null);
   const [toast, setToast] = useState<PageToastState>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // 저장한 뒤 다시 불러오는 동안의 옛 데이터. 그사이 게임 추가는 옛 version으로 막히므로 잠시 끕니다.
+  // 저장한 뒤 다시 불러오는 동안의 옛 데이터. 그사이 게임을 더하거나 고치면 옛 version으로 막히므로 잠시 끕니다.
   const [staleData, setStaleData] = useState<unknown>(null);
 
   const loaded = resource.status === "ready" ? resource.data : null;
@@ -125,7 +125,8 @@ export default function ResultInputPage() {
   }
 
   function openEdit(game: MatchGame, number: number) {
-    if (!game.id) return;
+    // 다시 불러오기 전의 옛 수정 시각으로 열면 저장할 때 막힙니다.
+    if (!game.id || refreshing) return;
     setNotice(null);
     setSheet({
       kind: "edit",
