@@ -1,5 +1,5 @@
 import type { MatchFormat, MatchType } from "@/apis/matches.types";
-import type { ReviewTag, TimeSlot } from "@/apis/players.types";
+import type { TimeSlot } from "@/apis/players.types";
 
 // 플레이어 탭 화면에 보여 줄 글자를 만드는 함수입니다.
 // 날짜와 시각은 사용자의 기기 시간대와 상관없이 서울 시간으로 보여 줍니다.
@@ -123,15 +123,6 @@ export const timeSlotLabels: Record<TimeSlot, string> = {
   WEEKDAY_AFTERNOON: "평일 오후",
   WEEKEND_MORNING: "주말 오전",
   WEEKEND_AFTERNOON: "주말 오후",
-};
-
-export const reviewTagLabels: Record<ReviewTag, string> = {
-  PUNCTUAL: "시간 약속을 잘 지켜요",
-  LONG_RALLY: "랠리를 길게 해줘요",
-  GOOD_MANNERS: "매너가 좋아요",
-  SIMILAR_LEVEL: "실력이 비슷해요",
-  KIND_TEACHER: "친절하게 알려줘요",
-  FUN_TO_PLAY: "같이 치면 재밌어요",
 };
 
 export function errorMessage(error: unknown) {
