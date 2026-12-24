@@ -48,7 +48,7 @@ export default function PlayerSocialPage() {
 
   return (
     <TabLayout header={<PlayerTabHeader />}>
-      <div className="flex flex-col gap-large pt-inset-small pb-inset-extra-large">
+      <div className="flex flex-col gap-unit-20 pt-inset-medium pb-inset-extra-large">
         <FindPlayersBanner to={MATCHING_PLAYERS_PATH} />
 
         <section className="flex flex-col gap-small">
