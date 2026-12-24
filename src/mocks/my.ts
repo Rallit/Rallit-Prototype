@@ -1,5 +1,6 @@
 import type { MatchCard } from "@/apis/matches.types";
 import type { MatchHistoryItem, MyAccount } from "@/apis/my.types";
+import type { MyRefund } from "@/apis/refunds.types";
 
 // Supabase가 없을 때 마이 탭 화면이 한 번씩 그려질 정도의 최소 목 데이터입니다.
 // 풍성한 데이터는 실험용 DB의 시드(scripts/seed/my_seed.sql)에 있습니다.
@@ -87,7 +88,28 @@ export function mockMatchHistory(): MatchHistoryItem[] {
       myStatus: "CANCELED",
       historyState: "CANCELED",
     },
+    {
+      ...card("mock-my-canceled-2", -168, {
+        format: "MIXED_DOUBLES",
+        capacity: 4,
+        feePerPerson: 20000,
+        ntrpMin: 2,
+        matchState: "CANCELED",
+        cancelReason: "COURT_CHANGED",
+        canceledAt: hoursFromNow(-192),
+      }),
+      isHost: false,
+      myStatus: "CANCELED",
+      historyState: "CANCELED",
+    },
   ];
+}
+
+/** 환불 관리(MY-01-06): 취소된 매치 두 건이 어제부터 환불 중인 모양 */
+export function mockMyRefunds(): MyRefund[] {
+  return mockMatchHistory()
+    .filter((match) => match.historyState === "CANCELED")
+    .map((match) => ({ match, requestedAt: hoursFromNow(-24) }));
 }
 
 export const mockMyAccount: MyAccount = {

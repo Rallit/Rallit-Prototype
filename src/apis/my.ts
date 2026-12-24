@@ -12,7 +12,6 @@ import type {
   MyMatchPoints,
   MyProfileInput,
 } from "./my.types";
-import { getPlayerProfile, savePlayerPreferences } from "./players";
 import type { PointOutcome } from "./rankings.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
@@ -86,7 +85,7 @@ function historyStateOf(match: {
 const mockHistory = mockMatchHistory();
 
 /**
- * 지난 매치(MY-02-01)와 마이 메인(MY-01-01)의 매치 이력. 시작 시각이 늦은 순입니다.
+ * 지난 매치(MY-01-05)와 마이 메인(MY-01-01)의 매치 이력. 시작 시각이 늦은 순입니다.
  * 내가 연 매치는 모두, 참가한 매치는 끝났거나(완료) 취소된 것만 옵니다.
  */
 export async function listMyMatchHistory(): Promise<MatchHistoryItem[]> {
@@ -97,7 +96,7 @@ export async function listMyMatchHistory(): Promise<MatchHistoryItem[]> {
   return (data as MatchHistoryRow[]).map(toHistoryItem);
 }
 
-/** 지난 매치 상세(MY-02-02)의 매치와 내 참가 상태. 매치가 없으면 null입니다. */
+/** 지난 매치 상세의 매치와 내 참가 상태. 매치가 없으면 null입니다. */
 export async function getMyPastMatch(
   matchId: string,
   userId: string,
@@ -197,34 +196,6 @@ export async function updateMyProfile(
   if (error?.code === "23505") throw new MyNicknameTakenError();
   if (error) throw error;
   return toAuthUser(data);
-}
-
-/** 설정의 경기 제안 받기. 바뀐 값을 돌려줍니다. */
-export async function setAcceptsProposals(
-  accepts: boolean,
-  userId: string,
-): Promise<boolean> {
-  if (!supabase) {
-    const current = await getPlayerProfile(userId);
-    if (!current) return accepts;
-    const saved = await savePlayerPreferences(
-      {
-        activityDistricts: current.activityDistricts,
-        preferredTimeSlots: current.preferredTimeSlots,
-        preferredFormats: current.preferredFormats,
-        sameGenderOnly: current.sameGenderOnly,
-        acceptsProposals: accepts,
-      },
-      userId,
-    );
-    return saved.acceptsProposals;
-  }
-
-  const { data, error } = await supabase.rpc("set_accepts_proposals", {
-    p_accepts: accepts,
-  });
-  if (error) throw error;
-  return data === true;
 }
 
 function toProvider(value: unknown): SocialProvider | null {

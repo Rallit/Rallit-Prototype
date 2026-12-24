@@ -6,6 +6,8 @@ type ChipFieldsetProps<T extends string> = {
   options: readonly { value: T; label: string }[];
   isSelected: (value: T) => boolean;
   onToggle: (value: T) => void;
+  /** 기본 정보의 칩은 38px, 선호 정보의 칩은 40px입니다. */
+  size?: "S" | "M";
   /** 칩 아래에 붙일 것(동성만 체크박스 등) */
   children?: ReactNode;
 };
@@ -16,6 +18,7 @@ export function ChipFieldset<T extends string>({
   options,
   isSelected,
   onToggle,
+  size = "M",
   children,
 }: ChipFieldsetProps<T>) {
   return (
@@ -23,12 +26,12 @@ export function ChipFieldset<T extends string>({
       <legend className="typography-label-r-medium p-0 text-fg-neutral-secondary">
         {legend}
       </legend>
-      <div className="mt-medium flex flex-wrap gap-small">
+      <div className="mt-small flex flex-wrap gap-small">
         {options.map((option) => (
           <SelectionChip
             key={option.value}
             label={option.label}
-            className="h-[38px]!"
+            className={size === "S" ? "h-[38px]!" : undefined}
             selected={isSelected(option.value)}
             onClick={() => onToggle(option.value)}
           />

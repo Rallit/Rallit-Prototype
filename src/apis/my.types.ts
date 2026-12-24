@@ -1,4 +1,4 @@
-// 마이 탭(내 프로필, 프로필 수정, 설정, 지난 매치) 타입입니다. DB와의 변환은 my.ts에서 합니다.
+// 마이 탭(프로필 수정, 설정, 지난 매치) 타입입니다. DB와의 변환은 my.ts에서 합니다.
 import type { SocialProvider } from "./auth.types";
 import type { MatchCard, ParticipantStatus } from "./matches.types";
 import type { AgeGroup, Gender, Ntrp } from "./onboarding.types";

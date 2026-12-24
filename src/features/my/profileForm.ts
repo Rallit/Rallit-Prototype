@@ -9,7 +9,7 @@ import type {
 } from "@/apis/players.types";
 
 // 프로필 수정(MY-01-03) 폼의 값과 검사입니다.
-// 기본 정보(닉네임·성별·연령대·구력·NTRP)는 profiles에, 선호 조건은 save_player_preferences로 저장합니다.
+// 기본 정보(닉네임·성별·연령대·구력·NTRP)는 profiles에, 매치 제안 받기와 선호 조건은 save_player_preferences로 저장합니다.
 // 사진은 화면에서만 바꿔 보여 주고 저장하지 않습니다.
 
 export type YearMonth = { year: number; month: number };
@@ -20,6 +20,8 @@ export type ProfileEditDraft = {
   ageGroup: AgeGroup | null;
   tennisStart: YearMonth | null;
   ntrp: Ntrp | null;
+  /** 매치 제안 받기 */
+  acceptsProposals: boolean;
   preferredFormats: MatchFormat[];
   sameGenderOnly: boolean;
   activityDistricts: string[];
@@ -52,6 +54,7 @@ export function draftFrom(
       user.profile?.tennisStartedOn ?? player?.tennisStartedOn,
     ),
     ntrp: user.profile?.ntrp ?? player?.ntrp ?? null,
+    acceptsProposals: player?.acceptsProposals ?? false,
     preferredFormats: player?.preferredFormats ?? [],
     sameGenderOnly: player?.sameGenderOnly ?? false,
     activityDistricts: [...(player?.activityDistricts ?? [])].sort((a, b) =>
@@ -75,7 +78,7 @@ export function toProfileInput(draft: ProfileEditDraft): MyProfileInput | null {
   };
 }
 
-/** 선호 조건 저장값. 경기 제안 받기는 설정에서 바꾸므로 그대로 둡니다. */
+/** 선호 조건과 매치 제안 받기 저장값 */
 export function toPreferencesInput(
   draft: ProfileEditDraft,
 ): PlayerPreferencesInput {
@@ -84,6 +87,7 @@ export function toPreferencesInput(
     preferredTimeSlots: draft.preferredTimeSlots,
     preferredFormats: draft.preferredFormats,
     sameGenderOnly: draft.sameGenderOnly,
+    acceptsProposals: draft.acceptsProposals,
   };
 }
 
@@ -91,9 +95,10 @@ function sameValues<T>(a: readonly T[], b: readonly T[]) {
   return a.length === b.length && a.every((value) => b.includes(value));
 }
 
-/** 선호 조건이 바뀌었는지 (save_player_preferences 저장이 필요한지) */
+/** 선호 조건이나 매치 제안 받기가 바뀌었는지 (save_player_preferences 저장이 필요한지) */
 export function isPreferencesChanged(a: ProfileEditDraft, b: ProfileEditDraft) {
   return (
+    a.acceptsProposals !== b.acceptsProposals ||
     a.sameGenderOnly !== b.sameGenderOnly ||
     !sameValues(a.preferredFormats, b.preferredFormats) ||
     !sameValues(a.activityDistricts, b.activityDistricts) ||
