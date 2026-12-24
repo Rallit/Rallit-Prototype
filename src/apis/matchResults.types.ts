@@ -19,8 +19,11 @@ export type GamePlayer = {
 export type MatchGame = {
   /** 이전 방식으로 기록된 경기의 게임(세트)은 id가 없고 고칠 수 없습니다. */
   id: string | null;
+  /** 기권한 게임은 이긴 쪽이 비어 있을 수 있습니다. */
   winners: GamePlayer[];
   losers: GamePlayer[];
+  /** 이 게임에서 기권한 플레이어. 늘 진 쪽에 있습니다. */
+  forfeitIds: string[];
   /** 스코어는 선택 입력입니다. */
   winnerScore: number | null;
   loserScore: number | null;
@@ -47,15 +50,15 @@ export type MatchGames = {
   legacy: boolean;
   /** 보는 사람이 참가 확정된 플레이어인지. 아니면 확정된 결과만 받습니다. */
   isParticipant: boolean;
-  /** 기권하거나 오지 않은 플레이어 (랭킹 매치만) */
+  /** 매치 단위로 기록한 옛 기권·노쇼. 읽기만 하고, 지금은 게임마다 기권을 기록합니다. */
   forfeitIds: string[];
   /** 참가 확정된 플레이어. 연 사람이 먼저입니다. */
   players: GamePlayer[];
   /** 기록한 순서입니다. */
   games: MatchGame[];
-  /** 확정 뒤 내가 받은 랭킹 포인트. 없으면 null */
-  myPoints: { outcome: GameOutcome; points: number } | null;
-  /** 게임이나 기권·노쇼가 바뀔 때마다 오르는 값. 추가와 기권·노쇼 저장 때 그대로 돌려줍니다. */
+  /** 확정 뒤 플레이어마다 받은 랭킹 포인트. 확정 전, 무효, 일반 매치는 비어 있습니다. */
+  playerPoints: { userId: string; outcome: GameOutcome; points: number }[];
+  /** 게임이 바뀔 때마다 오르는 값. 게임을 추가할 때 그대로 돌려줍니다. */
   version: number;
 };
 
@@ -63,6 +66,8 @@ export type MatchGames = {
 export type GameInput = {
   winnerIds: string[];
   loserIds: string[];
+  /** 기권한 플레이어. loserIds에 있어야 합니다. */
+  forfeitIds: string[];
   winnerScore: number | null;
   loserScore: number | null;
 };
@@ -88,7 +93,7 @@ export type ResultTeam = "A" | "B";
 
 /**
  * 결과 기록(INPUT): 아직 아무도 게임을 기록하지 않은 경기.
- * 결과 확인(CONFIRM): 다른 참가자가 게임이나 기권·노쇼를 기록·수정한 뒤 내가 결과 화면을 보지 않은 경기.
+ * 결과 확인(CONFIRM): 다른 참가자가 게임을 기록·수정한 뒤 내가 결과 화면을 보지 않은 경기.
  * 결과 수정 요청 응답(CORRECTION)은 이전 방식의 값으로, 지금은 돌아오지 않습니다.
  */
 export type ResultTaskKind = "INPUT" | "CONFIRM" | "CORRECTION";

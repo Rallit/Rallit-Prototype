@@ -7,8 +7,8 @@ type PlayerSelectionMenuProps = {
   label: string;
   players: GamePlayer[];
   selectedIds: string[];
-  /** 정원이 차서 더 고를 수 없으면 true */
-  full: boolean;
+  /** 정원이 차는 등 지금 고를 수 없는 플레이어 */
+  disabledIds: string[];
   onToggle: (userId: string) => void;
   onClose: () => void;
 };
@@ -19,7 +19,7 @@ export function PlayerSelectionMenu({
   label,
   players,
   selectedIds,
-  full,
+  disabledIds,
   onToggle,
   onClose,
 }: PlayerSelectionMenuProps) {
@@ -57,7 +57,7 @@ export function PlayerSelectionMenu({
     >
       {players.map((player) => {
         const selected = selectedIds.includes(player.userId);
-        const disabled = full && !selected;
+        const disabled = disabledIds.includes(player.userId);
         return (
           <button
             key={player.userId}

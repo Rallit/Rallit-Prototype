@@ -4,7 +4,6 @@ import {
   mockDeleteGame,
   mockMatchGames,
   mockResultTasks,
-  mockSetForfeits,
   mockUpdateGame,
 } from "@/mocks/matchResults";
 import type { MatchFormat, MatchType } from "./matches.types";
@@ -48,6 +47,8 @@ type MatchGameRow = {
   loser_ids: string[];
   winner_nicknames: (string | null)[];
   loser_nicknames: (string | null)[];
+  /** 배포 직후 DB 함수가 아직 바뀌지 않았으면 없습니다. */
+  forfeit_ids?: string[];
   winner_score: number | null;
   loser_score: number | null;
   updated_by: string | null;
@@ -72,7 +73,8 @@ type MatchGamesRow = {
   forfeit_ids: string[];
   players: { user_id: string; nickname: string }[];
   games: MatchGameRow[];
-  my_points: { outcome: GameOutcome; points: number } | null;
+  /** 배포 직후 DB 함수가 아직 바뀌지 않았으면 없습니다. */
+  player_points?: { user_id: string; outcome: GameOutcome; points: number }[];
   version: number;
 };
 
@@ -88,6 +90,7 @@ function toMatchGame(row: MatchGameRow): MatchGame {
     id: row.id,
     winners: toPlayers(row.winner_ids, row.winner_nicknames),
     losers: toPlayers(row.loser_ids, row.loser_nicknames),
+    forfeitIds: row.forfeit_ids ?? [],
     winnerScore: row.winner_score,
     loserScore: row.loser_score,
     updatedByNickname: row.updated_by_nickname,
@@ -114,7 +117,11 @@ function toMatchGames(row: MatchGamesRow): MatchGames {
       nickname: player.nickname,
     })),
     games: row.games.map(toMatchGame),
-    myPoints: row.my_points,
+    playerPoints: (row.player_points ?? []).map((item) => ({
+      userId: item.user_id,
+      outcome: item.outcome,
+      points: item.points,
+    })),
     version: row.version,
   };
 }
@@ -174,26 +181,8 @@ export async function getMatchGames(matchId: string): Promise<MatchGames> {
 }
 
 /**
- * 결과 요약용 조회(지난 매치 상세). getMatchGames와 같은 값을 돌려주지만 결과 화면을 본 것으로 남기지 않아,
- * 매치 현황의 결과 확인 할 일(CONFIRM)이 그대로 남습니다.
- */
-export async function peekMatchGames(matchId: string): Promise<MatchGames> {
-  if (!supabase) {
-    const data = mockMatchGames(matchId);
-    if (!data) throw notFound();
-    return data;
-  }
-
-  const { data, error } = await supabase.rpc("peek_match_games", {
-    p_match_id: matchId,
-  });
-  if (error) throw error;
-  return toMatchGames(data as MatchGamesRow);
-}
-
-/**
  * 게임 추가. 새 게임 id를 돌려줍니다. expectedVersion은 화면에 보여 준 경기의 version입니다.
- * 그사이 다른 참가자가 게임이나 기권·노쇼를 바꿨으면 RL004, 확정됐으면 RL003,
+ * 그사이 다른 참가자가 게임을 바꿨으면 RL004, 확정됐으면 RL003,
  * 입력값이 맞지 않으면 RL006을 던집니다.
  */
 export async function addMatchGame(
@@ -203,11 +192,12 @@ export async function addMatchGame(
 ): Promise<string> {
   if (!supabase) return mockAddGame(matchId, expectedVersion, input);
 
-  const { data, error } = await supabase.rpc("add_match_game", {
+  const { data, error } = await supabase.rpc("record_match_game", {
     p_match_id: matchId,
     p_expected_version: expectedVersion,
     p_winner_ids: input.winnerIds,
     p_loser_ids: input.loserIds,
+    p_forfeit_ids: input.forfeitIds,
     p_winner_score: input.winnerScore,
     p_loser_score: input.loserScore,
   });
@@ -226,11 +216,12 @@ export async function updateMatchGame(
 ): Promise<string> {
   if (!supabase) return mockUpdateGame(gameId, expectedUpdatedAt, input);
 
-  const { data, error } = await supabase.rpc("update_match_game", {
+  const { data, error } = await supabase.rpc("edit_match_game", {
     p_game_id: gameId,
     p_expected_updated_at: expectedUpdatedAt,
     p_winner_ids: input.winnerIds,
     p_loser_ids: input.loserIds,
+    p_forfeit_ids: input.forfeitIds,
     p_winner_score: input.winnerScore,
     p_loser_score: input.loserScore,
   });
@@ -251,29 +242,6 @@ export async function deleteMatchGame(
   const { error } = await supabase.rpc("delete_match_game", {
     p_game_id: gameId,
     p_expected_updated_at: expectedUpdatedAt,
-  });
-  if (error) throw error;
-}
-
-/**
- * 기권하거나 오지 않은 플레이어를 정합니다(랭킹 매치만). 빈 목록이면 모두 지웁니다.
- * 고른 플레이어는 확정될 때 랭킹 포인트 3점이 빠집니다.
- * 추가와 같은 방식으로 다른 참가자가 먼저 바꿨는지 확인합니다(RL004).
- */
-export async function setMatchForfeits(
-  matchId: string,
-  expectedVersion: number,
-  forfeitIds: string[],
-): Promise<void> {
-  if (!supabase) {
-    mockSetForfeits(matchId, expectedVersion, forfeitIds);
-    return;
-  }
-
-  const { error } = await supabase.rpc("set_match_forfeits", {
-    p_match_id: matchId,
-    p_expected_version: expectedVersion,
-    p_forfeit_ids: forfeitIds,
   });
   if (error) throw error;
 }
