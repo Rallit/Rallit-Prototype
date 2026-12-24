@@ -20,7 +20,7 @@ import { CancelReasonBox } from "@/components/match-manage/CancelReasonBox";
 import { CourtInfoHeader } from "@/components/match-manage/CourtInfoHeader";
 import { ParticipantList } from "@/components/match-manage/ParticipantList";
 import { UnderfilledDecisionCard } from "@/components/match-manage/UnderfilledDecisionCard";
-import { AlertBadge } from "@/components/match-status/AlertBadge";
+import { AlertBadge } from "@/components/common/AlertBadge";
 import { Badge } from "@/design-system/Badge";
 import { DropdownMenu } from "@/design-system/DropdownMenu";
 import { GoalProgress } from "@/design-system/GoalProgress";

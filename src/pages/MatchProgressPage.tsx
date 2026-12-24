@@ -4,7 +4,7 @@ import { cancelMatchApplication, getMyMatchStatus } from "@/apis/matches";
 import type { MyMatch } from "@/apis/matches.types";
 import { PageToast, type PageToastState } from "@/components/common/PageToast";
 import { StatusMessage } from "@/components/common/StatusMessage";
-import { AlertBadge } from "@/components/match-status/AlertBadge";
+import { AlertBadge } from "@/components/common/AlertBadge";
 import { CanceledByHostCard } from "@/components/match-status/CanceledByHostCard";
 import { MatchSummaryBox } from "@/components/match-status/MatchSummaryBox";
 import { ProgressSteps } from "@/components/match-status/ProgressSteps";
