@@ -12,7 +12,7 @@ type RankingPlayerCardProps = {
   onPropose: () => void;
 };
 
-// 랭킹 매치 제안을 받는 플레이어 카드(PLY-05-03 3156:22920). 카드를 누르면 프로필, [경기 제안]은 제안 시트.
+// 랭킹 매치 제안을 받는 플레이어 카드(PLY-05-03 3156:22920). 카드를 누르면 프로필, [제안]은 제안 시트.
 export function RankingPlayerCard({
   nickname,
   rank,
@@ -60,9 +60,9 @@ export function RankingPlayerCard({
           size="S"
           onClick={onPropose}
           aria-label={`${nickname}에게 경기 제안`}
-          className="w-[118px]! max-w-full"
+          fullWidth
         >
-          경기 제안
+          제안
         </ActionButton>
       </div>
     </article>

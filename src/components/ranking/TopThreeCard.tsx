@@ -54,7 +54,11 @@ export function TopThreeCard({
           const row = podium[index];
           const column = (
             <>
-              <Profile size="M" />
+              {/* 아직 주인이 없는 자리는 흰 빈 원입니다(PLY-05-04 4182:41272). */}
+              <Profile
+                size="M"
+                className={row ? undefined : "bg-neutral-default!"}
+              />
               <span className="typography-caption-r-bold absolute top-[51px] left-1/2 -translate-x-1/2 rounded-pill bg-primary-default px-inset-small py-inset-micro text-fg-neutral-default">
                 {badge}
               </span>
@@ -80,7 +84,7 @@ export function TopThreeCard({
                   type="button"
                   onClick={() => onOpenPlayer(row.userId)}
                   aria-label={`${place}위 ${row.nickname} ${row.points}포인트, 프로필 보기`}
-                  className={`${columnStyle} cursor-pointer appearance-none border-0`}
+                  className={`${columnStyle} cursor-pointer appearance-none border-0 bg-transparent`}
                 >
                   {column}
                 </button>

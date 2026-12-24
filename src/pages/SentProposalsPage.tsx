@@ -6,7 +6,7 @@ import { SentProposalList } from "@/components/player/SentProposalList";
 import { Header } from "@/design-system/Header";
 import { PageLayout } from "@/design-system/PageLayout";
 import { PLAYER_SOCIAL_PATH, playerProfilePath } from "@/features/player/paths";
-import { sentProposals } from "@/features/social/format";
+import { proposalsOf } from "@/features/social/format";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
@@ -14,7 +14,8 @@ import { useAuthContext } from "@/hooks/useAuthContext";
 const PAGE_SIZE = 6;
 
 // 보낸 제안 전체보기 (PLY-01-04)
-// 최근에 보낸 순으로 상태(수락, 응답 대기, 거절, 기한 만료)를 보여 줍니다. 아래로 내리면 6개씩 더 보여 줍니다.
+// 응답 대기는 마감이 가까운 순으로 위에, 끝난 제안(수락, 거절, 기한 만료, 취소)은 최근에 끝난 순으로 아래에 둡니다.
+// 수락된 뒤 매치가 취소됐으면 "취소"입니다(DB 함수가 매치 상태를 함께 봅니다). 아래로 내리면 6개씩 더 보여 줍니다.
 // 거절되거나 만료된 제안은 7일 뒤 목록에서 사라집니다(DB 함수가 거릅니다).
 export default function SentProposalsPage() {
   const navigate = useNavigate();
@@ -22,11 +23,12 @@ export default function SentProposalsPage() {
   const { authState } = useAuthContext();
   const userId = authState.status === "authenticated" ? authState.user.id : "";
   const [resource, reload] = useAsyncResource(userId || null, listMyProposals);
+  const [now] = useState(() => Date.now());
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const proposals =
-    resource.status === "ready" ? sentProposals(resource.data) : [];
+    resource.status === "ready" ? proposalsOf(resource.data, "SENT", now) : [];
   const hasMore = visibleCount < proposals.length;
 
   useEffect(() => {
@@ -79,6 +81,7 @@ export default function SentProposalsPage() {
               <div className="flex flex-col gap-small">
                 <SentProposalList
                   proposals={proposals.slice(0, visibleCount)}
+                  now={now}
                   profilePath={playerProfilePath}
                 />
                 {hasMore && <div ref={sentinelRef} className="h-px" />}

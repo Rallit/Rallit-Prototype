@@ -40,6 +40,27 @@ export const rankingSortOptions: {
   },
 ];
 
+/** 순위표에서 고른 기간과 정렬 */
+export type RankingView = { period: PlayerRankingPeriod; sort: RankingSort };
+
+/** 주소 검색값에서 고른 기간과 정렬을 읽습니다. 값이 없거나 모르는 값이면 월간, 포인트순 */
+export function readRankingView(params: URLSearchParams): RankingView {
+  return {
+    period: params.get("period") === "week" ? "WEEK" : "MONTH",
+    sort: params.get("sort") === "participation" ? "PARTICIPATION" : "POINTS",
+  };
+}
+
+/** 고른 기간과 정렬을 주소 검색값에 적습니다. 기본값(월간, 포인트순)은 적지 않습니다. */
+export function writeRankingView(params: URLSearchParams, view: RankingView) {
+  const next = new URLSearchParams(params);
+  if (view.period === "WEEK") next.set("period", "week");
+  else next.delete("period");
+  if (view.sort === "PARTICIPATION") next.set("sort", "participation");
+  else next.delete("sort");
+  return next;
+}
+
 export function rankOf(row: PlayerRankingRow, sort: RankingSort) {
   return sort === "POINTS" ? row.pointsRank : row.participationRank;
 }

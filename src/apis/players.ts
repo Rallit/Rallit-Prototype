@@ -166,7 +166,8 @@ export async function savePlayerPreferences(
 }
 
 /**
- * 경기 제안을 받는 플레이어(나 제외)와 나와 맞는 이유. 맞는 이유가 많은 순입니다.
+ * 추천할 플레이어(나 제외)와 나와 맞는 이유. 최근 가입순입니다.
+ * 제안 받기를 켜고 선호 시간대와 선호 방식을 하나 이상 고른 사람만 옵니다.
  * 플레이어 찾기(PLY-02-01)의 추천 플레이어가 씁니다.
  */
 export async function listProposalPlayers(): Promise<ProposalPlayer[]> {
