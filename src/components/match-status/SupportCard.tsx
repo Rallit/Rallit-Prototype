@@ -11,7 +11,7 @@ export function SupportCard({ onContact }: SupportCardProps) {
       aria-label="고객센터 문의"
       className="flex items-center justify-between gap-medium py-inset-medium"
     >
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-col gap-micro">
         <p className="typography-label-l-medium m-0 text-fg-neutral-default">
           경기 당일, 문제가 생겼나요?
         </p>

@@ -91,36 +91,6 @@ export type DisputeStatus =
 
 export type ResultTeam = "A" | "B";
 
-/**
- * 결과 기록(INPUT): 아직 아무도 게임을 기록하지 않은 경기.
- * 결과 확인(CONFIRM): 다른 참가자가 게임을 기록·수정한 뒤 내가 결과 화면을 보지 않은 경기.
- * 결과 수정 요청 응답(CORRECTION)은 이전 방식의 값으로, 지금은 돌아오지 않습니다.
- */
-export type ResultTaskKind = "INPUT" | "CONFIRM" | "CORRECTION";
-
-/**
- * 매치 현황 상단 '결과 기록 필요'·'결과 확인 요청' 카드 한 장입니다.
- * 경기가 끝나고 72시간 안이고 아직 확정되지 않은 경기입니다(ResultTaskKind 참고).
- */
-export type ResultTask = {
-  task: ResultTaskKind;
-  matchId: string;
-  resultId: string | null;
-  disputeId: string | null;
-  /** 자동 확정 시각 (경기가 끝나고 72시간 뒤) */
-  deadline: string;
-  matchType: MatchType;
-  format: MatchFormat;
-  startsAt: string;
-  endsAt: string;
-  courtName: string;
-  courtDistrict: string;
-  feePerPerson: number;
-  ntrpMin: number | null;
-  ntrpMax: number | null;
-  opponentNicknames: string[];
-};
-
 export type ResultDispute = {
   id: string;
   reason: DisputeReason;

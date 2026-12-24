@@ -150,7 +150,7 @@ export function LocationGuideDialog({
         className="absolute inset-0 bg-layer-overlay"
       />
       {open && (
-        <div className="relative box-border flex h-[400px] w-[343px] max-w-[calc(100%-32px)] flex-col overflow-hidden rounded-lg bg-neutral-default text-fg-neutral-default">
+        <div className="relative box-border flex h-[400px] w-[343px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-lg bg-neutral-default text-fg-neutral-default">
           <div className="shrink-0">
             <Header
               variant="sheet"
@@ -159,7 +159,7 @@ export function LocationGuideDialog({
               onClose={onClose}
             />
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-medium overflow-y-auto pb-inset-extra-large">
+          <div className="flex min-h-0 flex-1 flex-col gap-medium overflow-y-auto pb-inset-extra-large break-keep">
             <p className="typography-label-r-regular m-0 px-inset-large text-fg-neutral-tertiary">
               사용 중인 모바일 브라우저에서 위치 정보 접근을 허용해 주세요.
             </p>

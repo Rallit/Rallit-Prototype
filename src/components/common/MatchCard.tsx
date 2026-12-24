@@ -75,13 +75,7 @@ export function MatchCard({
                 key={detail}
                 className="flex min-w-0 items-center gap-micro"
               >
-                {index > 0 && (
-                  <Divider
-                    orientation="vertical"
-                    length={16}
-                    className="h-3!"
-                  />
-                )}
+                {index > 0 && <Divider orientation="vertical" length={16} />}
                 <span className="typography-label-r-medium truncate text-fg-neutral-tertiary">
                   {detail}
                 </span>

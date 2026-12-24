@@ -72,7 +72,7 @@ export function CancelMatchModal({
         }}
         className="absolute inset-0 bg-layer-overlay"
       />
-      <div className="relative box-border flex w-[343px] max-w-[calc(100%-32px)] flex-col rounded-lg bg-neutral-default text-fg-neutral-default">
+      <div className="relative box-border flex w-[343px] max-w-[calc(100vw-32px)] flex-col rounded-lg bg-neutral-default text-fg-neutral-default">
         <div className="flex h-16 items-center px-inset-large">
           <h2 id={titleId} className="typography-heading-bold m-0">
             매치 취소
@@ -112,7 +112,7 @@ export function CancelMatchModal({
                   id={menuId}
                   role="listbox"
                   aria-label="취소 사유"
-                  className="absolute inset-x-0 top-full z-10 m-0 mt-unit-4 box-border flex list-none flex-col rounded-md bg-neutral-default p-inset-micro shadow-toast"
+                  className="absolute inset-x-0 top-full z-10 m-0 box-border flex list-none flex-col rounded-md bg-neutral-default p-inset-micro shadow-toast"
                 >
                   {cancelReasonOptions.map((option) => (
                     <li key={option.value} role="none">

@@ -12,7 +12,7 @@ import { SERVICE_HOME_PATH } from "@/features/auth/paths";
 import { openFinishedMatches, remainingLabel } from "@/features/home/finished";
 import { matchConditionDetails } from "@/features/home/labels";
 import { resultInputPath } from "@/features/match/paths";
-import { formatMatchDateTime, formatWon } from "@/features/player/format";
+import { formatMatchDateTime } from "@/features/player/format";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useAuthContext } from "@/hooks/useAuthContext";
 
@@ -73,7 +73,6 @@ export default function FinishedMatchesPage() {
                     dateLabel={formatMatchDateTime(match.startsAt)}
                     courtName={match.courtName}
                     details={matchConditionDetails(match)}
-                    priceLabel={formatWon(match.feePerPerson)}
                     badges={
                       urgent ? (
                         <AlertBadge>{label}</AlertBadge>

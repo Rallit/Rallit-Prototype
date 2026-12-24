@@ -4,7 +4,6 @@ import type {
   GamePlayer,
   MatchGame,
   MatchGames,
-  ResultTask,
 } from "@/apis/matchResults.types";
 
 // Supabase가 없을 때 결과 화면이 한 번씩 그려질 정도의 최소 목 데이터입니다.
@@ -79,8 +78,6 @@ function findResultMatch(matchId: string) {
 const gameStore = new Map<string, MatchGame[]>();
 /** 게임이 바뀔 때마다 오르는 값 */
 const versionStore = new Map<string, number>();
-/** 결과 화면을 본 경기. 보기 전에는 결과 확인 할 일(CONFIRM)로 보여 줍니다. */
-const readMatches = new Set<string>();
 let nextGameId = 1;
 
 function bumpVersion(matchId: string) {
@@ -111,25 +108,6 @@ function mockError(code: string, message: string) {
   return { code, message };
 }
 
-/** 상대가 게임을 기록해 둔 경기라 결과 화면을 보기 전까지 결과 확인 할 일로 보여 줍니다. */
-export function mockResultTasks(): ResultTask[] {
-  const match = resultMatches[0];
-  if (readMatches.has(match.matchId)) return [];
-  return [
-    {
-      ...matchInfo,
-      task: "CONFIRM",
-      matchId: match.matchId,
-      resultId: null,
-      disputeId: null,
-      deadline: hoursFromNow(match.endsHours + 72),
-      startsAt: hoursFromNow(match.startsHours),
-      endsAt: hoursFromNow(match.endsHours),
-      opponentNicknames: [match.opponent.nickname],
-    },
-  ];
-}
-
 /** 결과 기록 화면의 경기와 게임 목록. 목 경기가 아니면 null입니다. */
 export function mockMatchGames(matchId: string): MatchGames | null {
   const match = findResultMatch(matchId);
@@ -137,7 +115,6 @@ export function mockMatchGames(matchId: string): MatchGames | null {
   const endsAt = hoursFromNow(match.endsHours);
   const games = storedGames(matchId, match.opponent, endsAt);
   const deadline = hoursFromNow(match.endsHours + 72);
-  readMatches.add(matchId);
   return {
     matchId,
     matchType: matchInfo.matchType,

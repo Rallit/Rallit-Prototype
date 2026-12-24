@@ -57,6 +57,7 @@ export function CourtSearchSheet({
       title="코트 찾기"
       open={open}
       onDismiss={onDismiss}
+      backdrop="overlay"
       className="h-[640px] overflow-hidden"
     >
       {(dismiss) =>

@@ -3,7 +3,6 @@ import {
   mockAddGame,
   mockDeleteGame,
   mockMatchGames,
-  mockResultTasks,
   mockUpdateGame,
 } from "@/mocks/matchResults";
 import type { MatchFormat, MatchType } from "./matches.types";
@@ -13,33 +12,12 @@ import type {
   GamePlayer,
   MatchGame,
   MatchGames,
-  ResultTask,
-  ResultTaskKind,
 } from "./matchResults.types";
 
 // 화면은 이 파일의 함수만 부릅니다.
 // 결과는 게임 목록입니다. 참가자 누구나 경기 후 72시간 동안 게임을 더하고 고칠 수 있고,
 // 72시간이 지나면 DB가 자동으로 확정해 랭킹 포인트를 반영합니다(10분마다, 그리고 읽을 때).
 // Supabase가 연결되지 않았으면 최소 목 데이터로 동작합니다.
-
-/** list_my_result_tasks 함수가 돌려주는 한 행입니다. */
-type ResultTaskRow = {
-  task: ResultTaskKind;
-  match_id: string;
-  result_id: string | null;
-  dispute_id: string | null;
-  deadline: string;
-  match_type: MatchType;
-  format: MatchFormat;
-  starts_at: string;
-  ends_at: string;
-  court_name: string;
-  court_district: string;
-  fee_per_person: number;
-  ntrp_min: number | null;
-  ntrp_max: number | null;
-  opponent_nicknames: string[] | null;
-};
 
 type MatchGameRow = {
   id: string | null;
@@ -131,40 +109,9 @@ function notFound() {
 }
 
 /**
- * 결과를 기록하거나 확인할 경기(경기가 끝나고 72시간 안, 확정 전). 기한이 이른 순입니다.
- * 홈 배너와 매치 현황이 씁니다. deadline은 자동 확정 시각입니다.
- * - INPUT: 아직 아무도 게임을 기록하지 않음
- * - CONFIRM: 다른 참가자가 기록·수정했고 내가 결과 화면(getMatchGames)을 아직 보지 않음
- */
-export async function listMyResultTasks(): Promise<ResultTask[]> {
-  if (!supabase) return mockResultTasks();
-
-  const { data, error } = await supabase.rpc("list_my_result_tasks");
-  if (error) throw error;
-  return (data as ResultTaskRow[]).map((row) => ({
-    task: row.task,
-    matchId: row.match_id,
-    resultId: row.result_id,
-    disputeId: row.dispute_id,
-    deadline: row.deadline,
-    matchType: row.match_type,
-    format: row.format,
-    startsAt: row.starts_at,
-    endsAt: row.ends_at,
-    courtName: row.court_name,
-    courtDistrict: row.court_district,
-    feePerPerson: row.fee_per_person,
-    ntrpMin: row.ntrp_min,
-    ntrpMax: row.ntrp_max,
-    opponentNicknames: row.opponent_nicknames ?? [],
-  }));
-}
-
-/**
  * 결과 기록 화면의 경기와 게임 목록.
  * 경기 참가자는 언제나, 다른 사용자는 확정된 결과만 볼 수 있습니다(아니면 RL005).
  * 확정 시각이 지났으면 읽을 때 확정하고 포인트를 반영합니다.
- * 참가자가 읽으면 본 시각을 남겨 결과 확인 할 일(CONFIRM)이 사라집니다.
  */
 export async function getMatchGames(matchId: string): Promise<MatchGames> {
   if (!supabase) {

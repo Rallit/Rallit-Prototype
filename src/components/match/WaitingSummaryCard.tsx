@@ -42,7 +42,7 @@ export function WaitingSummaryCard({
           <li key={match.id}>
             <Link
               to={matchProgressPath(match.id)}
-              className="flex min-w-0 items-center gap-small py-inset-small no-underline"
+              className="flex h-[42px] min-w-0 items-center gap-small no-underline"
             >
               <Badge variant="neutral">
                 {participantStatusLabels[match.myStatus]}

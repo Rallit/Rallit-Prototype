@@ -24,7 +24,7 @@ export function MatchListSkeleton({
           className="box-border flex h-32 w-full animate-card-loading items-center gap-medium rounded-lg bg-neutral-default p-inset-small motion-reduce:animate-none"
         >
           <span className={`${block} size-28 shrink-0 rounded-sm`} />
-          <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-inset-micro">
+          <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
             <span className="flex flex-col gap-medium">
               <span className="flex gap-micro">
                 <span className={`${block} h-6 w-[68px] rounded-sm`} />

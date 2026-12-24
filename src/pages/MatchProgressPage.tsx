@@ -107,7 +107,7 @@ export default function MatchProgressPage() {
         />
       }
     >
-      <div className="flex flex-col gap-extra-large pt-inset-large pb-inset-extra-large">
+      <div className="flex flex-col gap-extra-large pt-inset-medium pb-inset-extra-large">
         {resource.status === "loading" && <StatusMessage kind="loading" />}
         {resource.status === "error" && (
           <StatusMessage
@@ -221,7 +221,7 @@ function ProgressContent({
       <>
         <StatusHeading
           badge={<Badge variant="blue-inverse">참가확정</Badge>}
-          title={confirmedTitle(match.startsAt)}
+          title={confirmedTitle(match)}
           description="시간에 맞춰 매치 장소에 도착해주세요"
         />
         {notice && (

@@ -126,12 +126,6 @@ export function errorMessage(error: unknown) {
   return String(error);
 }
 
-/** "11.27(목) 18:00" (기한 문구용) */
-export function formatDeadline(iso: string) {
-  const { month, day, weekday, hour, minute } = seoulParts(new Date(iso));
-  return `${month}.${day}(${weekday}) ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
 /** NTRP 범위. 같으면 "NTRP 3.0", 최대가 없으면 "NTRP 2.5 이상" */
 export function formatNtrpRange(min: number | null, max: number | null) {
   if (min === null) {

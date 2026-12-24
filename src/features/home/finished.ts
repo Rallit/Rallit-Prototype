@@ -11,11 +11,11 @@ export function openFinishedMatches(matches: FinishedMatch[], now: number) {
     .sort((a, b) => a.closesAt.localeCompare(b.closesAt));
 }
 
-/** 기록이 확정될 때까지 남은 시간. 1시간 미만이면 "3분 남음"(급함), 그 이상은 "52시간 32분" */
+/** 기록이 확정될 때까지 남은 시간. 결과 기록 화면의 확정 안내처럼 남은 초는 버립니다. 1시간 미만이면 "3분 남음"(급함), 그 이상은 "52시간 32분" */
 export function remainingLabel(closesAt: string, now: number) {
   const minutes = Math.max(
     1,
-    Math.ceil((new Date(closesAt).getTime() - now) / MINUTE),
+    Math.floor((new Date(closesAt).getTime() - now) / MINUTE),
   );
   if (minutes < 60) return { label: `${minutes}분 남음`, urgent: true };
   const hours = Math.floor(minutes / 60);

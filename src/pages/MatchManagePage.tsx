@@ -249,12 +249,12 @@ export default function MatchManagePage() {
               },
             ]}
             onClose={() => setMenuOpen(false)}
-            className="top-[62px] right-unit-24"
+            className="top-[56px] right-unit-24"
           />
         </>
       }
     >
-      <div className="flex flex-col gap-extra-large pt-inset-large pb-inset-extra-large">
+      <div className="flex flex-col gap-extra-large pt-inset-medium pb-inset-extra-large">
         {resource.status === "loading" && <StatusMessage kind="loading" />}
         {resource.status === "error" && (
           <StatusMessage

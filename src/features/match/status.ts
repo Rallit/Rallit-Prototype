@@ -5,9 +5,7 @@ import type {
   ParticipantSource,
   ParticipantStatus,
 } from "@/apis/matches.types";
-import type { ResultTask } from "@/apis/matchResults.types";
 import { seoulDateKey } from "@/features/player/format";
-import { resultInputPath } from "./paths";
 
 // 매치 현황, 참여 대기, 신청 현황 화면에서 내 참가 기록을 나누고 이름을 붙이는 함수입니다.
 // 결제가 없어 호스트가 수락하면 바로 참가 확정입니다. 입금 대기(PAYMENT_PENDING)는 옛 행에만 남아 있고
@@ -368,13 +366,17 @@ export function formatStepTime(iso: string) {
   return `${month}월 ${day}일 ${formatClock(iso)}`;
 }
 
-/** "27일 오후 2시 매치 확정!", 분이 있으면 "오후 2시 30분" */
-export function confirmedTitle(startsAt: string) {
-  const { day, hour, minute } = seoulClock(startsAt);
+/**
+ * "27일 오후 2시 매치 확정!", 분이 있으면 "오후 2시 30분".
+ * 매치는 정원이 차야 확정되므로, 아직 모집 중이면 "참가 확정!"으로 적습니다.
+ */
+export function confirmedTitle(match: MyMatch) {
+  const { day, hour, minute } = seoulClock(match.startsAt);
+  const confirmed = match.matchState === "RECRUITING" ? "참가" : "매치";
   const half = hour < 12 ? "오전" : "오후";
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
   const time = minute === 0 ? `${hour12}시` : `${hour12}시 ${minute}분`;
-  return `${day}일 ${half} ${time} 매치 확정!`;
+  return `${day}일 ${half} ${time} ${confirmed} 확정!`;
 }
 
 /** 카카오맵에서 코트를 여는 주소. 좌표가 있으면 그 자리에, 없으면 이름으로 찾습니다. */
@@ -384,24 +386,4 @@ export function courtMapUrl(match: MatchCard) {
     return `https://map.kakao.com/link/map/${name},${match.courtLatitude},${match.courtLongitude}`;
   }
   return `https://map.kakao.com/link/search/${name}`;
-}
-
-// --- 결과 카드 ------------------------------------------------------------
-
-export const resultTaskCopy: Record<
-  ResultTask["task"],
-  { title: string; action: string; deadline: string }
-> = {
-  INPUT: { title: "결과 기록 필요", action: "결과 기록하기", deadline: "기록" },
-  CONFIRM: { title: "결과 확인 요청", action: "결과 확인", deadline: "확인" },
-  CORRECTION: {
-    title: "결과 수정 요청",
-    action: "응답하기",
-    deadline: "응답",
-  },
-};
-
-/** 결과 할 일은 모두 결과 기록 화면(MCH-05)에서 처리합니다. */
-export function resultTaskPath(task: ResultTask) {
-  return resultInputPath(task.matchId);
 }
