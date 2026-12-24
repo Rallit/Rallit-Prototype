@@ -5,6 +5,9 @@ import { MATCH_STATUS_PATH } from "@/features/player/paths";
 /** MCH-01-02 참여 대기 전체보기 */
 export const MATCH_WAITING_PATH = `${MATCH_STATUS_PATH}/waiting`;
 
+/** MCH-05-00 종료 매치(결과를 기록할 수 있는 끝난 매치 목록) */
+export const FINISHED_MATCHES_PATH = `${MATCH_STATUS_PATH}/finished`;
+
 /** HOME-02-01 매치 상세 */
 export const MATCH_DETAIL_ROUTE = `${MATCH_STATUS_PATH}/:matchId`;
 /** HOME-03 매치 열기(코트 등록) */

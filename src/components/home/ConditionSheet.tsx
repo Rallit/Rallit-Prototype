@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { HomeFilter } from "@/apis/home.types";
+import type { HomeCondition } from "@/apis/home.types";
 import type { MatchFormat } from "@/apis/matches.types";
 import { BottomCTA } from "@/design-system/BottomCTA";
 import { BottomSheet } from "@/design-system/BottomSheet";
@@ -14,16 +14,15 @@ import {
 } from "@/features/home/filter";
 import { matchFormatOptions, toggleValue } from "@/features/player/options";
 
-type ConditionValue = Pick<
-  HomeFilter,
-  "formats" | "sameGenderOnly" | "ntrpMin" | "ntrpMax"
->;
+/** 조건 시트의 왼쪽 버튼 글자. 문구가 아직 정해지지 않아(Figma 메모 4634:41151) 여기 한 곳에서만 고치면 됩니다. */
+const LOAD_LAST_CONDITION_LABEL = "이전 설정 불러오기";
 
 type ConditionSheetProps = {
-  filter: HomeFilter;
-  onApply: (value: ConditionValue) => void;
-  /** [기본값 설정]: 고른 매치 유형과 동성만을 내 프로필 선호로 저장하고 적용합니다. */
-  onSaveDefault: (value: ConditionValue) => Promise<boolean>;
+  /** 지금 적용된 조건 */
+  condition: HomeCondition;
+  /** 마지막으로 적용했던 조건. 없으면 null이고 불러오기 버튼이 비활성입니다. */
+  lastCondition: HomeCondition | null;
+  onApply: (condition: HomeCondition) => void;
   onClose: () => void;
 };
 
@@ -32,11 +31,12 @@ function canChooseSameGender(formats: MatchFormat[]) {
   return formats.length > 0 && !formats.includes("MIXED_DOUBLES");
 }
 
-// 조건 시트(HOME-01-06)입니다. X나 바깥을 눌러 닫으면 고른 값은 적용하지 않습니다(R-06).
+// 조건 시트(HOME-01-06, 3154:19282)입니다. X나 바깥을 눌러 닫으면 고른 값은 적용하지 않습니다(R-06).
+// [이전 설정 불러오기]는 시트의 값만 채우고, 목록은 [적용]을 눌러야 바뀝니다.
 export function ConditionSheet({
-  filter,
+  condition,
+  lastCondition,
   onApply,
-  onSaveDefault,
   onClose,
 }: ConditionSheetProps) {
   return (
@@ -49,14 +49,9 @@ export function ConditionSheet({
     >
       {(dismiss) => (
         <ConditionForm
-          filter={filter}
+          condition={condition}
+          lastCondition={lastCondition}
           onApply={(value) => dismiss(() => onApply(value))}
-          onSaveDefault={async (value) => {
-            // 저장에 실패하면 시트를 그대로 두어 고른 값을 잃지 않게 합니다.
-            const saved = await onSaveDefault(value);
-            if (saved) dismiss();
-            return saved;
-          }}
         />
       )}
     </BottomSheet>
@@ -64,32 +59,31 @@ export function ConditionSheet({
 }
 
 function ConditionForm({
-  filter,
+  condition,
+  lastCondition,
   onApply,
-  onSaveDefault,
 }: Omit<ConditionSheetProps, "onClose">) {
   const checkboxId = useId();
-  const [formats, setFormats] = useState(filter.formats);
-  const [sameGenderOnly, setSameGenderOnly] = useState(filter.sameGenderOnly);
-  const [ntrp, setNtrp] = useState(ntrpSliderValue(filter));
-  const [saving, setSaving] = useState(false);
+  const [formats, setFormats] = useState(condition.formats);
+  const [sameGenderOnly, setSameGenderOnly] = useState(
+    condition.sameGenderOnly,
+  );
+  const [ntrp, setNtrp] = useState(ntrpSliderValue(condition));
   const sameGenderEnabled = canChooseSameGender(formats);
 
-  function value(): ConditionValue {
-    return {
+  function loadLast() {
+    if (!lastCondition) return;
+    setFormats(lastCondition.formats);
+    setSameGenderOnly(lastCondition.sameGenderOnly);
+    setNtrp(ntrpSliderValue(lastCondition));
+  }
+
+  function apply() {
+    onApply({
       formats,
       sameGenderOnly: sameGenderEnabled && sameGenderOnly,
       ...ntrpFromSlider(ntrp),
-    };
-  }
-
-  async function saveDefault() {
-    setSaving(true);
-    try {
-      await onSaveDefault(value());
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   return (
@@ -147,11 +141,11 @@ function ConditionForm({
           layout="horizontal"
           secondaryAction={{
             variant: "tertiary",
-            children: "기본값 설정",
-            disabled: formats.length === 0 || saving,
-            onClick: () => void saveDefault(),
+            children: LOAD_LAST_CONDITION_LABEL,
+            disabled: lastCondition === null,
+            onClick: loadLast,
           }}
-          primaryAction={{ children: "적용", onClick: () => onApply(value()) }}
+          primaryAction={{ children: "적용", onClick: apply }}
         />
       </div>
     </>

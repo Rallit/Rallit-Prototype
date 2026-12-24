@@ -17,8 +17,6 @@ type DistrictSheetProps = {
   favorites: string[];
   onToggleFavorite: (district: string) => void;
   onApply: (districts: string[]) => void;
-  /** [지역 저장]: 고른 지역을 내 주 활동지역으로 저장하고 적용합니다. */
-  onSaveRegion: (districts: string[]) => Promise<boolean>;
   onClose: () => void;
 };
 
@@ -36,7 +34,6 @@ export function DistrictSheet({
   favorites,
   onToggleFavorite,
   onApply,
-  onSaveRegion,
   onClose,
 }: DistrictSheetProps) {
   return (
@@ -53,12 +50,6 @@ export function DistrictSheet({
           favorites={favorites}
           onToggleFavorite={onToggleFavorite}
           onApply={(districts) => dismiss(() => onApply(districts))}
-          onSaveRegion={async (districts) => {
-            // 저장에 실패하면 시트를 그대로 두어 고른 값을 잃지 않게 합니다.
-            const saved = await onSaveRegion(districts);
-            if (saved) dismiss();
-            return saved;
-          }}
         />
       )}
     </BottomSheet>
@@ -70,7 +61,6 @@ type DistrictFormProps = {
   favorites: string[];
   onToggleFavorite: (district: string) => void;
   onApply: (districts: string[]) => void;
-  onSaveRegion: (districts: string[]) => Promise<boolean>;
 };
 
 function DistrictForm({
@@ -78,13 +68,13 @@ function DistrictForm({
   favorites,
   onToggleFavorite,
   onApply,
-  onSaveRegion,
 }: DistrictFormProps) {
   const [tab, setTab] = useState<Tab>("favorite");
   const [draft, setDraft] = useState(initial);
-  const [saving, setSaving] = useState(false);
   const rows = tab === "favorite" ? favorites : [...SEOUL_DISTRICTS];
   const empty = rows.length === 0;
+  // 목록이 한 화면(7줄)을 넘어 스크롤될 때만 아래 묶음과 선으로 나눕니다.
+  const scrolls = rows.length > 7;
 
   function toggle(district: string) {
     setDraft((current) =>
@@ -92,15 +82,6 @@ function DistrictForm({
         ? toggleValue(current, district)
         : current,
     );
-  }
-
-  async function saveRegion() {
-    setSaving(true);
-    try {
-      await onSaveRegion(draft);
-    } finally {
-      setSaving(false);
-    }
   }
 
   return (
@@ -156,7 +137,7 @@ function DistrictForm({
         </ul>
       )}
       <div
-        className={`bg-neutral-default ${empty && draft.length === 0 ? "" : "border-x-0 border-t border-b-0 border-solid border-stroke-neutral-default"}`}
+        className={`bg-neutral-default ${scrolls ? "border-x-0 border-t border-b-0 border-solid border-stroke-neutral-default" : ""}`}
       >
         {draft.length > 0 && (
           <div className="flex flex-col gap-micro px-inset-large py-inset-small">
@@ -181,14 +162,10 @@ function DistrictForm({
         )}
         <div className="pt-inset-small">
           <BottomCTA
-            layout="horizontal"
-            secondaryAction={{
-              variant: "tertiary",
-              children: "지역 저장",
-              disabled: draft.length === 0 || saving,
-              onClick: () => void saveRegion(),
+            primaryAction={{
+              children: "적용하기",
+              onClick: () => onApply(draft),
             }}
-            primaryAction={{ children: "적용", onClick: () => onApply(draft) }}
           />
         </div>
       </div>

@@ -31,9 +31,9 @@ import { kakaoMapUrl } from "@/features/home/labels";
 import { applyState } from "@/features/match-detail/eligibility";
 import {
   APPLIED_TOAST,
-  INELIGIBLE_TOAST,
   applyButton,
   applyErrorMessage,
+  blockedMessage,
 } from "@/features/match-detail/policy";
 import { matchManagePath, matchProgressPath } from "@/features/match/paths";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
@@ -109,12 +109,18 @@ export default function MatchDetailPage() {
   }
 
   const { match, participants, participation, viewer } = resource.data;
-  const state = applyState(match, participation, viewer, userId);
+  const state = applyState(
+    match,
+    participation,
+    participants,
+    viewer?.gender ?? null,
+    userId,
+  );
   const button = applyButton(state, {
     justApplied,
     canceled: match.matchState === "CANCELED",
   });
-  const showIneligible = state.kind === "INELIGIBLE" && !justApplied;
+  const blocked = justApplied ? null : blockedMessage(state);
 
   function onButtonClick() {
     if (button.kind === "apply") {
@@ -165,8 +171,8 @@ export default function MatchDetailPage() {
           onClose={() => setSheetOpen(false)}
         />
       )}
-      {showIneligible ? (
-        <CtaToast message={INELIGIBLE_TOAST} icon={warningIcon} />
+      {blocked && !toast ? (
+        <CtaToast message={blocked} icon={warningIcon} />
       ) : (
         <CtaToast
           message={toast?.message ?? null}

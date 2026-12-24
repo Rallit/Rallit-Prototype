@@ -10,6 +10,7 @@ import {
   SERVICE_HOME_PATH,
 } from "@/features/auth/paths";
 import {
+  FINISHED_MATCHES_PATH,
   MATCH_CREATE_INFO_PATH,
   MATCH_CREATE_PATH,
   MATCH_DETAIL_ROUTE,
@@ -54,6 +55,7 @@ import {
 // 화면(src/pages)은 lazy로 불러옵니다. 화면별로 파일이 나뉘어 첫 화면이 빨리 뜹니다.
 const AuthCallbackPage = lazy(() => import("@/pages/AuthCallbackPage"));
 const DesignSystemPage = lazy(() => import("@/pages/DesignSystemPage"));
+const FinishedMatchesPage = lazy(() => import("@/pages/FinishedMatchesPage"));
 const FollowingPlayersPage = lazy(() => import("@/pages/FollowingPlayersPage"));
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const LandingPage = lazy(() => import("@/pages/LandingPage"));
@@ -104,6 +106,7 @@ const serviceRoutes: [string, ReactNode][] = [
   // 홈 탭
   [SERVICE_HOME_PATH, <HomePage key="home" />],
   [NOTIFICATIONS_PATH, <NotificationsPage key="notifications" />],
+  [FINISHED_MATCHES_PATH, <FinishedMatchesPage key="finished-matches" />],
   [MATCH_DETAIL_ROUTE, <MatchDetailPage key="match-detail" />],
   [MATCH_CREATE_PATH, <MatchCreatePage key="match-create" />],
   [MATCH_CREATE_INFO_PATH, <MatchCreateInfoPage key="match-create-info" />],

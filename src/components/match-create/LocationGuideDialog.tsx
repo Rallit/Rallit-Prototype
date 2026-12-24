@@ -6,7 +6,13 @@ import { Header } from "@/design-system/Header";
 // 위치 권한 설정 방법 팝업(HOME-03-06, Figma 4163:34079 모바일 기준 안내)입니다.
 // 코트 찾기 시트 위에 한 번 더 어둡게 깔고 띄웁니다. 높이는 400px로 두고 넘치면 팝업 안에서 스크롤합니다.
 
-type GuideSection = { os: string; steps: string[] };
+type GuideSection = {
+  /** 기기별로 방법이 다를 때만 붙이는 소제목 */
+  os?: string;
+  steps: string[];
+  /** 순서 아래에 점으로 덧붙이는 안내 */
+  note?: string;
+};
 
 const GUIDES: { browser: string; sections: GuideSection[] }[] = [
   {
@@ -32,11 +38,11 @@ const GUIDES: { browser: string; sections: GuideSection[] }[] = [
     browser: "Safari",
     sections: [
       {
-        os: "iPhone",
         steps: [
           "설정 > 개인정보 보호 및 보안 > 위치 서비스에서 Safari 웹 사이트를 선택해 주세요.",
           "'앱을 사용하는 동안'으로 설정해 주세요.",
         ],
+        note: "사이트의 위치 접근을 거부한 경우, Safari 주소창의 페이지 메뉴 > 웹사이트 설정 > 위치에서 '묻기' 또는 '허용'을 선택해 주세요.",
       },
     ],
   },
@@ -44,7 +50,6 @@ const GUIDES: { browser: string; sections: GuideSection[] }[] = [
     browser: "삼성 인터넷",
     sections: [
       {
-        os: "Android",
         steps: [
           "메뉴에서 설정 > 사이트 및 다운로드를 눌러주세요.",
           "사이트 권한에서 위치를 허용해 주세요.",
@@ -85,16 +90,21 @@ function GuideAccordion({
       {expanded && (
         <div
           id={detailsId}
-          className="typography-label-r-regular text-fg-neutral-secondary"
+          className="typography-label-r-regular text-fg-neutral-tertiary"
         >
-          {sections.map(({ os, steps }) => (
-            <div key={os}>
-              <p className="typography-label-r-medium m-0">{os}</p>
+          {sections.map(({ os, steps, note }) => (
+            <div key={steps[0]}>
+              {os && <p className="m-0">{os}</p>}
               <ol className="m-0 list-decimal pl-[21px]">
                 {steps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}
               </ol>
+              {note && (
+                <ul className="m-0 list-disc pl-[21px]">
+                  <li>{note}</li>
+                </ul>
+              )}
             </div>
           ))}
         </div>
