@@ -1,8 +1,7 @@
 import type { AppNotification } from "@/apis/notifications.types";
 
 // Supabase가 없을 때 알림 목록이 한 번씩 그려질 정도의 최소 목 데이터입니다.
-// 시각은 지금 기준으로 계산합니다. 오늘과 이전 구간은 늘 보이고, 사흘 전 알림은 목요일부터 일요일까지만
-// 이번주 구간에 들어갑니다(이번주는 월요일부터 셉니다).
+// 시각은 지금 기준으로 계산합니다. 오늘, 이번주(1~6일 전), 이전 구간이 모두 보입니다.
 
 function minutesAgo(minutes: number) {
   return new Date(Date.now() - minutes * 60 * 1000).toISOString();
@@ -10,6 +9,18 @@ function minutesAgo(minutes: number) {
 
 export function mockNotifications(): AppNotification[] {
   return [
+    {
+      id: "mock-notification-0",
+      category: "PARTICIPATION",
+      type: "RESULT_REQUESTED",
+      title: "랭킹 매치 결과를 확인해 주세요",
+      body: "게임 기록에 따라 순위가 변동돼요.",
+      actorId: "mock-player-4",
+      matchId: "mock-result-input",
+      proposalId: null,
+      readAt: null,
+      createdAt: minutesAgo(3),
+    },
     {
       id: "mock-notification-1",
       category: "PARTICIPATION",

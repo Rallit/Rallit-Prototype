@@ -9,7 +9,8 @@ import type {
 // 앱 안 알림 목록(HOME-05)입니다. 알림은 DB 트리거가 만들고, 화면은 읽고 읽음 처리만 합니다.
 // Supabase가 연결되지 않았으면 목 데이터로 동작하고, 새로고침하면 읽음 표시가 사라집니다.
 
-/** 알림 목록은 최근 100개까지 보여 줍니다. */
+/** 알림 목록은 최근 30일, 100개까지 보여 줍니다. */
+const NOTIFICATION_DAYS = 30;
 const NOTIFICATION_LIMIT = 100;
 
 type NotificationRow = {
@@ -42,15 +43,19 @@ function toNotification(row: NotificationRow): AppNotification {
 
 let mockList = mockNotifications();
 
-/** 내 알림. 최근 순입니다. */
+/** 최근 30일의 내 알림. 최근 순입니다. */
 export async function listNotifications(): Promise<AppNotification[]> {
-  if (!supabase) return mockList;
+  const since = new Date(
+    Date.now() - NOTIFICATION_DAYS * 86_400_000,
+  ).toISOString();
+  if (!supabase) return mockList.filter((item) => item.createdAt > since);
 
   const { data, error } = await supabase
     .from("notifications")
     .select(
       "id, category, type, title, body, actor_id, match_id, proposal_id, read_at, created_at",
     )
+    .gt("created_at", since)
     .order("created_at", { ascending: false })
     .limit(NOTIFICATION_LIMIT);
   if (error) throw error;
