@@ -159,7 +159,7 @@ export async function cancelMatch(input: CancelMatchInput): Promise<void> {
   if (error) throw error;
 }
 
-/** 인원 미달 결정: 마감 연장 후 모집 계속(EXTEND) 또는 지금 인원으로 진행(PROCEED) */
+/** 인원 미달 결정: 시작 1시간 전까지 모집 계속(EXTEND) 또는 지금 인원으로 진행(PROCEED) */
 export async function decideUnderfilledMatch(
   matchId: string,
   decision: UnderfilledDecision,
@@ -169,11 +169,9 @@ export async function decideUnderfilledMatch(
       updateMockMyMatch(matchId, (match) => ({
         ...match,
         recruitClosesAt: new Date(
-          Math.min(
-            Date.now() + 24 * 60 * 60 * 1000,
-            new Date(match.startsAt).getTime(),
-          ),
+          new Date(match.startsAt).getTime() - 60 * 60 * 1000,
         ).toISOString(),
+        underfilledState: "EXTENDED",
       }));
       return;
     }
@@ -189,6 +187,7 @@ export async function decideUnderfilledMatch(
       ...match,
       capacity: match.confirmedCount,
       matchState: "CONFIRMED",
+      underfilledState: null,
     }));
     return;
   }

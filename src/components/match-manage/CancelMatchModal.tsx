@@ -142,7 +142,7 @@ export function CancelMatchModal({
                   aria-describedby={detailHintId}
                   placeholder="텍스트를 입력하세요"
                   onChange={(event) => setDetail(event.target.value)}
-                  className="typography-body-regular box-border min-h-[100px] w-full resize-none rounded-sm border border-solid border-stroke-neutral-default bg-neutral-default p-inset-medium text-fg-neutral-default outline-none placeholder:text-fg-neutral-subtle focus:border-stroke-brand-focus"
+                  className="typography-label-r-regular box-border min-h-[100px] w-full resize-none rounded-sm border border-solid border-stroke-neutral-default bg-neutral-default p-inset-medium text-fg-neutral-default outline-none placeholder:text-fg-neutral-tertiary focus:border-stroke-brand-focus"
                 />
                 <div
                   id={detailHintId}
